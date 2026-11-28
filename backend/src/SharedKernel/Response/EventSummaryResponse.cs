@@ -6,6 +6,7 @@ namespace SharedKernel.Response;
 public sealed record EventSummaryResponse
 {
     public required Guid Id { get; init; }
+    public required Guid CommunityId { get; init; }
     public required string Title { get; init; }
     public required string Location { get; init; }
     public required DateTimeOffset EventDate { get; init; }

@@ -37,7 +37,7 @@ apiClient.interceptors.response.use(
 
         if (!pathname.startsWith("/login") && !pathname.startsWith("/register")) {
           const redirectUrl = `/login?redirect=${encodeURIComponent(pathname + window.location.search)}`;
-          window.location.href = redirectUrl;
+          window.location.replace(redirectUrl);
         }
       }
     }

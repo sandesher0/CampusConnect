@@ -26,12 +26,30 @@ public class EventRepository : BaseRepository<AppDbContext, EventEntity>, IEvent
         return pagedEntities.Map(EventEntityToDomain.ToDomain);
     }
 
+    public async Task<PagedResult<Event>> GetByCommunityIdAsync(Guid communityId, PageRequest page, bool publicOnly, CancellationToken cancellationToken)
+    {
+        var query = dbSet.AsNoTracking()
+            .Where(e => e.CommunityId == communityId &&
+                        e.DeletedAt == null &&
+                        e.EventEndDate >= DateTimeOffset.UtcNow);
+
+        if (publicOnly)
+        {
+            query = query.Where(e => e.Visibility == EventVisibility.Public);
+        }
+
+        var pagedEntities = await query
+            .OrderBy(e => e.EventDate)
+            .ToPagedAsync(page, cancellationToken);
+
+        return pagedEntities.Map(EventEntityToDomain.ToDomain);
+    }
+
     public async Task<EventEntity?> GetByEventIdAsync(Guid eventId, CancellationToken cancellationToken)
     {
         var eventDetail = await dbSet.AsNoTracking()
                     .Where(e => e.Id == eventId &&
-                    e.DeletedAt == null &&
-                    e.Visibility == EventVisibility.Public)
+                    e.DeletedAt == null)
                     .Include(e => e.User)
                     .Include(e => e.Community)
                     .SingleOrDefaultAsync(cancellationToken);

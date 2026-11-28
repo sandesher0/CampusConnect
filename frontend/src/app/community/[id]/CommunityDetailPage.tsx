@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { communityService } from "@/services/communityService";
+import { eventService } from "@/services/eventService";
 import { queryKeys } from "@/services/queryKeys";
 import { useAuthStore } from "@/stores/authStore";
 import { getApiErrorMessage } from "@/lib/apiError";
@@ -17,6 +18,7 @@ import ErrorState from "@/components/common/ErrorState";
 import Pagination from "@/components/common/Pagination";
 import Toast from "@/components/common/Toast";
 import { MemberTypeLabels, type CommunityMemberResponse, type PrivateCommunityInviteResponse } from "@/types/community";
+import type { EventSummaryResponse } from "@/types/event";
 
 export default function CommunityDetailPage() {
   return (
@@ -42,6 +44,7 @@ function CommunityDetailContent() {
   const queryClient = useQueryClient();
 
   const [membersPage, setMembersPage] = useState(1);
+  const [eventsPage, setEventsPage] = useState(1);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [inviteResponse, setInviteResponse] = useState<PrivateCommunityInviteResponse | null>(null);
 
@@ -49,6 +52,20 @@ function CommunityDetailContent() {
     queryKey: queryKeys.communities.detail(id, { page: membersPage, pageSize: 20 }),
     queryFn: () => communityService.getCommunityById(id, { page: membersPage, pageSize: 20 }),
     enabled: !!id,
+  });
+
+  const canViewCommunityEvents = Boolean(
+    community && (community.communityType === "Public" || community.currentUserIsMember)
+  );
+
+  const {
+    data: communityEvents,
+    status: eventsStatus,
+    isFetching: isFetchingEvents,
+  } = useQuery({
+    queryKey: queryKeys.communities.events(id, { page: eventsPage, pageSize: 6 }),
+    queryFn: () => eventService.getCommunityEvents(id, { page: eventsPage, pageSize: 6 }),
+    enabled: Boolean(id) && canViewCommunityEvents,
   });
 
   const joinMutation = useMutation({
@@ -241,6 +258,59 @@ function CommunityDetailContent() {
         </div>
       </Card>
 
+      {canViewCommunityEvents && (
+        <Card className="p-6 sm:p-8" hoverEffect={false}>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div>
+              <h2 className="text-xl font-[800] text-ink">Upcoming Events</h2>
+              <p className="mt-1 text-sm text-muted">
+                Events hosted by this community.
+              </p>
+            </div>
+            {isAdmin && (
+              <Button
+                href={`/events/create?communityId=${community.communityId}`}
+                variant="outline"
+                size="sm"
+              >
+                Create Event
+              </Button>
+            )}
+          </div>
+
+          {eventsStatus === "pending" ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-16 w-full rounded-[16px]" />
+              ))}
+            </div>
+          ) : eventsStatus === "error" ? (
+            <p className="py-4 text-sm text-muted">
+              Unable to load this community&apos;s events right now.
+            </p>
+          ) : (communityEvents?.items.length ?? 0) === 0 ? (
+            <p className="py-4 text-sm text-muted">
+              No upcoming events for this community yet.
+            </p>
+          ) : (
+            <div className="divide-y divide-border-divider">
+              {communityEvents!.items.map((event) => (
+                <CommunityEventRow key={event.id} event={event} />
+              ))}
+            </div>
+          )}
+
+          {communityEvents && (
+            <Pagination
+              page={eventsPage}
+              totalPages={communityEvents.totalPages}
+              onPageChange={setEventsPage}
+              isLoading={isFetchingEvents}
+            />
+          )}
+        </Card>
+      )}
+
       {isAdmin && community.communityType === "Private" && inviteResponse && (
         <Card className="p-6 sm:p-8" hoverEffect={false}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -355,5 +425,40 @@ function PendingMemberRow({
         </Button>
       </div>
     </div>
+  );
+}
+
+function CommunityEventRow({ event }: { event: EventSummaryResponse }) {
+  const eventDate = new Date(event.eventDate);
+  const dateLabel = eventDate.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+  const timeLabel = eventDate.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+  return (
+    <Link
+      href={`/events/${event.id}`}
+      className="group flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="min-w-0">
+        <p className="truncate text-sm font-bold text-ink transition-colors group-hover:text-primary">
+          {event.title}
+        </p>
+        <p className="mt-1 text-xs font-medium text-muted">{event.location}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-muted">
+        <span className="rounded-full bg-primary-tint px-3 py-1 text-primary-on-tint">
+          {event.category}
+        </span>
+        <span>
+          {dateLabel} · {timeLabel}
+        </span>
+      </div>
+    </Link>
   );
 }

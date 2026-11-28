@@ -1343,6 +1343,8 @@ export interface components {
         EventSummaryResponse: {
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            communityId: string;
             title: string;
             location: string;
             /** Format: date-time */

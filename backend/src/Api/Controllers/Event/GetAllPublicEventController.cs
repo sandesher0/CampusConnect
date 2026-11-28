@@ -17,10 +17,10 @@ public class GetAllPublicEventController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PagedResult<EventSummaryResponse>>> HandleAsync(
         [FromServices] IGetAllPublicEventFacade getAllPublicEventFacade,
-        [FromQuery] PageRequest page,
+        [FromQuery] PageRequest pagination,
         CancellationToken cancellationToken)
     {
-        var response = await getAllPublicEventFacade.HandleAsync(page, cancellationToken);
+        var response = await getAllPublicEventFacade.HandleAsync(pagination, cancellationToken);
         return Ok(response);
     }
 }

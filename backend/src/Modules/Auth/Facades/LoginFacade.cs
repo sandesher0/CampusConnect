@@ -11,6 +11,9 @@ using SharedKernel.Interfaces;
 
 public class LoginFacade : IAccountLoginFacade
 {
+    private const string DummyPasswordHash =
+        "AAAAAAAAAAAAAAAAAAAAAA==.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
     private readonly IAccountRepository accountRepository;
     private readonly IPasswordHasher passwordHasher;
     private readonly ITokenGenerator tokenGenerator;
@@ -44,6 +47,10 @@ public class LoginFacade : IAccountLoginFacade
 
         if (accountEntity is null)
         {
+            // Perform a dummy comparison so unknown usernames take a similar
+            // amount of time as existing ones, preventing user enumeration.
+            await passwordHasher.ComparePassword(login.Password, DummyPasswordHash);
+
             logger.LogWarning(
                 "Login failed: account not found for Username {Username}",
                 login.Username);

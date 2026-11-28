@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerSchema, type RegisterValues } from "@/validations/auth";
 import { useAuthStore } from "@/stores/authStore";
@@ -26,7 +26,7 @@ export default function RegisterPage() {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setError: setFieldError,
     formState: { errors },
   } = useForm<RegisterValues>({
@@ -41,7 +41,7 @@ export default function RegisterPage() {
     },
   });
 
-  const passwordValue = watch("password") || "";
+  const passwordValue = useWatch({ control, name: "password" }) || "";
 
   // Live password rules checklist
   const passwordRules = [
