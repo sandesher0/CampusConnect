@@ -109,10 +109,21 @@ public class GlobalExceptionHandler : IExceptionHandler
         {
             httpContext.Response.StatusCode = StatusCodes.Status403Forbidden;
 
+            var extensions = new Dictionary<string, object?>();
+
+            if (exception is CommunityMembershipRequiredException communityMembershipRequiredException)
+            {
+                extensions["code"] = "community_membership_required";
+                extensions["communityId"] = communityMembershipRequiredException.CommunityId;
+                extensions["canJoinCommunityDirectly"] = exception.Data["canJoinCommunityDirectly"];
+                extensions["requiresInviteToJoinCommunity"] = exception.Data["requiresInviteToJoinCommunity"];
+            }
+
             await Results.Problem(
                 statusCode: StatusCodes.Status403Forbidden,
                 title: "Forbidden",
-                detail: exception.Message
+                detail: exception.Message,
+                extensions: extensions.Count == 0 ? null : extensions
             ).ExecuteAsync(httpContext);
 
             return true;
@@ -164,6 +175,19 @@ public class GlobalExceptionHandler : IExceptionHandler
             await Results.Problem(
                 statusCode: StatusCodes.Status404NotFound,
                 title: "Event Not Found",
+                detail: exception.Message
+            ).ExecuteAsync(httpContext);
+
+            return true;
+        }
+
+        if (exception is InvalidInviteException)
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+
+            await Results.Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Invite Not Found",
                 detail: exception.Message
             ).ExecuteAsync(httpContext);
 

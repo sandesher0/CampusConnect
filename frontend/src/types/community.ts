@@ -5,6 +5,7 @@ import type { PagedResult } from "./pagination";
 export type CommunityType = components["schemas"]["CommunityType"];
 export type CommunityStatusType = components["schemas"]["CommunityStatusType"];
 export type MemberType = components["schemas"]["MemberType"];
+export type CommunityMemberStatus = "None" | "PendingApproval" | "Active" | "Rejected";
 
 export const MemberTypeLabels: Record<MemberType, string> = {
   None: "None",
@@ -19,6 +20,7 @@ export type CommunityUserResponse = components["schemas"]["CommunityUserResponse
 
 export type CommunityMemberResponse = Omit<components["schemas"]["CommunityMemberResponse"], "memberType"> & {
   memberType: MemberType;
+  status: CommunityMemberStatus;
 };
 
 export interface CommunityDetailResponse {
@@ -27,7 +29,19 @@ export interface CommunityDetailResponse {
   maximumMembers: number;
   communityType: CommunityType;
   createdBy: string;
+  currentUserIsMember: boolean;
+  currentUserHasPendingJoinRequest: boolean;
+  canCurrentUserJoinDirectly: boolean;
+  requiresInviteToJoin: boolean;
   communityMembers: PagedResult<CommunityMemberResponse>;
 }
 
 export type CreateCommunityRequest = components["schemas"]["CreateCommunityRequest"];
+
+export interface PrivateCommunityInviteResponse {
+  communityId: string;
+  inviteToken: string;
+  invitePath: string;
+  createdAt: string;
+  expiresAt: string;
+}

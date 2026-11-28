@@ -4,6 +4,7 @@ namespace Modules.Communities.Tests.TestData;
 using Modules.Communities.Domain;
 using SharedKernel.Constants;
 using SharedKernel.Entities;
+using SharedKernel.Response;
 
 public static class CommunityTestData
 {
@@ -50,26 +51,30 @@ public static class CommunityTestData
         Guid? id = null,
         Guid? communityId = null,
         Guid? userId = null,
-        MemberType memberType = MemberType.ClubMember) =>
-        new()
-        {
-            Id = id ?? DefaultMemberId,
-            CommunityId = communityId ?? DefaultCommunityId,
-            UserId = userId ?? DefaultUserId,
-            MemberType = memberType
-        };
-
-    public static CommunityMemberEntity CreateCommunityMemberEntity(
-        Guid? id = null,
-        Guid? communityId = null,
-        Guid? userId = null,
-        MemberType memberType = MemberType.ClubMember) =>
+        MemberType memberType = MemberType.ClubMember,
+        CommunityMemberStatus status = CommunityMemberStatus.Active) =>
         new()
         {
             Id = id ?? DefaultMemberId,
             CommunityId = communityId ?? DefaultCommunityId,
             UserId = userId ?? DefaultUserId,
             MemberType = memberType,
+            Status = status
+        };
+
+    public static CommunityMemberEntity CreateCommunityMemberEntity(
+        Guid? id = null,
+        Guid? communityId = null,
+        Guid? userId = null,
+        MemberType memberType = MemberType.ClubMember,
+        CommunityMemberStatus status = CommunityMemberStatus.Active) =>
+        new()
+        {
+            Id = id ?? DefaultMemberId,
+            CommunityId = communityId ?? DefaultCommunityId,
+            UserId = userId ?? DefaultUserId,
+            MemberType = memberType,
+            Status = status,
             CreatedAt = DateTimeOffset.Parse("2026-01-01T00:00:00Z"),
             User = new UserEntity
             {
@@ -81,5 +86,17 @@ public static class CommunityTestData
                 ProfileImageUrl = "https://campus.edu/alice.png",
                 CreatedAt = DateTimeOffset.Parse("2026-01-01T00:00:00Z")
             }
+        };
+
+    public static PrivateCommunityInviteResponse CreateInviteResponse(
+        Guid? communityId = null,
+        string inviteToken = "019b6d728f34430c9e2af6bc8b233c0f") =>
+        new()
+        {
+            CommunityId = communityId ?? DefaultCommunityId,
+            InviteToken = inviteToken,
+            InvitePath = $"/join/community/private/{inviteToken}",
+            CreatedAt = DateTimeOffset.Parse("2026-01-01T00:00:00Z"),
+            ExpiresAt = DateTimeOffset.Parse("2026-01-08T00:00:00Z")
         };
 }

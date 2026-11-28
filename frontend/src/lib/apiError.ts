@@ -18,6 +18,9 @@ export function toApiError(error: unknown): ApiError {
     let code: string | undefined;
     let limitKey: string | undefined;
     let limit: number | undefined;
+    let communityId: string | undefined;
+    let canJoinCommunityDirectly: boolean | undefined;
+    let requiresInviteToJoinCommunity: boolean | undefined;
 
     if (typeof data === "string" && data.trim()) {
       detail = data;
@@ -28,6 +31,9 @@ export function toApiError(error: unknown): ApiError {
       code = prob.code;
       limitKey = prob.limitKey;
       limit = prob.limit;
+      communityId = prob.communityId;
+      canJoinCommunityDirectly = prob.canJoinCommunityDirectly;
+      requiresInviteToJoinCommunity = prob.requiresInviteToJoinCommunity;
       fieldErrors = (data as ValidationProblemDetails).errors;
     }
 
@@ -38,7 +44,19 @@ export function toApiError(error: unknown): ApiError {
       axiosError.message ||
       "An unexpected error occurred.";
 
-    return new ApiError(status, message, title, detail, fieldErrors, code, limitKey, limit);
+    return new ApiError(
+      status,
+      message,
+      title,
+      detail,
+      fieldErrors,
+      code,
+      limitKey,
+      limit,
+      communityId,
+      canJoinCommunityDirectly,
+      requiresInviteToJoinCommunity
+    );
   }
 
   if (error instanceof Error) {

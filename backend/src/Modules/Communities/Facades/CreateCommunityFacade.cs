@@ -79,6 +79,9 @@ public class CreateCommunityFacade : ICreateCommunityFacade
                 CommunityId = communityEntity.Id,
                 MemberType = MemberType.ClubOfficer,
                 UserId = community.CreatedBy,
+                Status = CommunityMemberStatus.Active,
+                ApprovedAt = DateTimeOffset.UtcNow,
+                ApprovedByUserId = community.CreatedBy,
             };
 
             var communityMemberEntity = CommunityMemberDomainToEntityMapper.ToEntity(communityMemberDomain);

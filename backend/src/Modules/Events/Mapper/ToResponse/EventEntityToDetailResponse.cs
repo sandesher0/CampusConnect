@@ -36,7 +36,11 @@ public static class EventEntityToDetailResponse
                 CommunityId = eventEntity.Community.Id,
                 CommunityName = eventEntity.Community.CommunityName,
                 CommunityType = eventEntity.Community.CommunityType
-            }
+            },
+            CurrentUserIsCommunityMember = false,
+            CurrentUserHasPendingCommunityJoinRequest = false,
+            CanCurrentUserJoinCommunityDirectly = false,
+            CommunityJoinRequirementMessage = null
         };
     }
 }

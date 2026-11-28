@@ -1,5 +1,6 @@
 using Api.Requests;
 using Application.Ports;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,6 +10,7 @@ namespace Api.Controllers.Communities;
 [Route("api/community")]
 public class JoinPublicCommunityController : ControllerBase
 {
+    [Authorize]
     [HttpPost("{communityId:guid}/join")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

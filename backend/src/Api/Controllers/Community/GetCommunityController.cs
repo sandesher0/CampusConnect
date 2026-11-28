@@ -1,4 +1,5 @@
 using Api.Requests;
+using Application.Ports;
 using Communities.Ports;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -20,11 +21,17 @@ public class GetCommunityById : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CommunityDetailResponse>> HandleAsync(
         [FromRoute] GetCommunityRequest request,
-        [FromServices] IGetCommunityFacade getCommunityFacade,
+        [FromServices] IGetCommunityDetailsUseCase getCommunityDetailsUseCase,
         [FromQuery] PageRequest page,
         CancellationToken cancellationToken)
     {
-        var response = await getCommunityFacade.HandleAsync(
+        if (!Guid.TryParse(User.FindFirst("sub")?.Value, out var accountId))
+        {
+            throw new UnauthorizedAccessException();
+        }
+
+        var response = await getCommunityDetailsUseCase.HandleAsync(
+            accountId,
             request.CommunityId,
             page,
             cancellationToken);

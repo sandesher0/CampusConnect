@@ -60,13 +60,20 @@ public class GetCommunityFacade : IGetCommunityFacade
             MaximumMembers = community.MaximumMembers,
             CommunityType = community.CommunityType,
             CreatedBy = community.CreatedBy,
+            CurrentUserIsMember = false,
+            CurrentUserHasPendingJoinRequest = false,
+            CanCurrentUserJoinDirectly = false,
+            RequiresInviteToJoin = false,
             CommunityMembers = pagedMembers.Map(member => new CommunityMemberResponse
             {
                 MemberId = member.Id,
                 UserId = member.UserId,
                 CommunityId = member.CommunityId,
                 MemberType = member.MemberType,
+                Status = member.Status,
                 CreatedAt = member.CreatedAt,
+                ApprovedAt = member.ApprovedAt,
+                ApprovedByUserId = member.ApprovedByUserId,
                 User = new CommunityUserResponse
                 {
                     UserId = member.User.Id,

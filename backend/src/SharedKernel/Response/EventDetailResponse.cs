@@ -18,4 +18,8 @@ public sealed record EventDetailResponse
     public required EventCategory Category { get; init; }
     public required EventOrganizerUserResponse Organizer { get; init; }
     public required EventOrganizerCommunityResponse OrganizerCommunity { get; init; }
+    public bool CurrentUserIsCommunityMember { get; init; }
+    public bool CurrentUserHasPendingCommunityJoinRequest { get; init; }
+    public bool CanCurrentUserJoinCommunityDirectly { get; init; }
+    public string? CommunityJoinRequirementMessage { get; init; }
 }

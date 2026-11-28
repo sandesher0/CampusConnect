@@ -101,6 +101,9 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     ICommunityMemberRepository,
     CommunityMemberRepository>();
+builder.Services.AddScoped<
+    ICommunityInviteRepository,
+    CommunityInviteRepository>();
 
 builder.Services.AddScoped<
     IChangePasswordFacade,
@@ -169,10 +172,34 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IJoinPublicCommunityUseCase,
     JoinPublicCommunityUseCase>();
+builder.Services.AddScoped<
+    ICreatePrivateCommunityInviteUseCase,
+    CreatePrivateCommunityInviteUseCase>();
+builder.Services.AddScoped<
+    IJoinPrivateCommunityByInviteUseCase,
+    JoinPrivateCommunityByInviteUseCase>();
+builder.Services.AddScoped<
+    IApprovePrivateCommunityMemberUseCase,
+    ApprovePrivateCommunityMemberUseCase>();
+builder.Services.AddScoped<
+    IGetEventDetailsUseCase,
+    GetEventDetailsUseCase>();
+builder.Services.AddScoped<
+    IGetCommunityDetailsUseCase,
+    GetCommunityDetailsUseCase>();
 
 builder.Services.AddScoped<
     IJoinPublicCommunityFacade,
     JoinPublicCommunityFacade>();
+builder.Services.AddScoped<
+    ICreatePrivateCommunityInviteFacade,
+    CreatePrivateCommunityInviteFacade>();
+builder.Services.AddScoped<
+    IJoinPrivateCommunityByInviteFacade,
+    JoinPrivateCommunityByInviteFacade>();
+builder.Services.AddScoped<
+    IApprovePrivateCommunityMemberFacade,
+    ApprovePrivateCommunityMemberFacade>();
 
 builder.Services.AddScoped<
     ICommunityMembershipEligibilityFacade,

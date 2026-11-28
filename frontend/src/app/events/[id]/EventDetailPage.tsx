@@ -3,7 +3,7 @@
 
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getApiErrorMessage } from "@/lib/apiError";
+import { getApiErrorMessage, toApiError } from "@/lib/apiError";
 import Link from "next/link";
 import { Suspense, useState, useRef } from "react";
 import { eventService } from "@/services/eventService";
@@ -45,6 +45,7 @@ function EventDetailContent() {
   const queryClient = useQueryClient();
 
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+  const [joinGateMessage, setJoinGateMessage] = useState<string | null>(null);
   const [reservationsPage, setReservationsPage] = useState(1);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const cancelBtnRef = useRef<HTMLButtonElement>(null);
@@ -87,13 +88,19 @@ function EventDetailContent() {
   const joinMutation = useMutation({
     mutationFn: () => eventService.joinEvent(id, event!.communityId),
     onSuccess: async () => {
+      setJoinGateMessage(null);
       setToast({ message: "You're in! Your spot is saved.", type: "success" });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.events.myReservations() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.events.reservations(id) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.events.detail(id) }),
       ]);
     },
     onError: (err) => {
+      const apiError = toApiError(err);
+      if (apiError.code === "community_membership_required") {
+        setJoinGateMessage(apiError.detail || event?.communityJoinRequirementMessage || "You need to join the community before joining this event.");
+      }
       setToast({ message: getApiErrorMessage(err, "Failed to join event."), type: "error" });
     },
   });
@@ -106,6 +113,7 @@ function EventDetailContent() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.events.myReservations() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.events.reservations(id) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.events.detail(id) }),
       ]);
     },
     onError: (err) => {
@@ -142,6 +150,10 @@ function EventDetailContent() {
     new Date(event.eventDate) <= now && new Date(event.eventEndDate) >= now;
   const remainingSeats = Math.max(event.capacity - event.reservedCount, 0);
   const isFull = remainingSeats === 0;
+  const isCommunityMember = event.currentUserIsCommunityMember;
+  const hasPendingCommunityJoin = event.currentUserHasPendingCommunityJoinRequest;
+  const canJoinCommunityDirectly = event.canCurrentUserJoinCommunityDirectly;
+  const shouldBlockEventJoin = !isCommunityMember || hasPendingCommunityJoin;
 
   const reservations = reservationsData?.items ?? [];
   const totalReservationPages = reservationsData?.totalPages ?? 1;
@@ -317,6 +329,28 @@ function EventDetailContent() {
               </p>
             </div>
 
+            {user && shouldBlockEventJoin && (
+              <div className="rounded-[18px] border border-border-card bg-page p-4 space-y-3">
+                <p className="text-sm font-semibold text-ink">
+                  {joinGateMessage || event.communityJoinRequirementMessage || "You need community access before joining this event."}
+                </p>
+
+                {hasPendingCommunityJoin ? (
+                  <div className="inline-flex rounded-full bg-primary-tint px-3 py-1 text-xs font-bold text-primary-on-tint">
+                    Pending admin approval
+                  </div>
+                ) : canJoinCommunityDirectly ? (
+                  <Button href={`/community/${event.communityId}`} variant="primary" className="w-full">
+                    Join Community First
+                  </Button>
+                ) : (
+                  <div className="rounded-[16px] bg-primary-soft-tint/60 px-4 py-3 text-xs font-bold text-primary-on-tint">
+                    Private community. You need an invite link and admin approval first.
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Action State Patterns */}
             {user ? (
               hasReserved ? (
@@ -342,16 +376,20 @@ function EventDetailContent() {
                   variant="primary"
                   className="w-full"
                   size="lg"
-                  disabled={joinMutation.isPending || isFull}
+                  disabled={joinMutation.isPending || isFull || shouldBlockEventJoin}
                   loading={joinMutation.isPending}
                   onClick={() => joinMutation.mutate()}
                   aria-busy={joinMutation.isPending}
                 >
                   {joinMutation.isPending
                     ? "Reserving Spot..."
-                    : isFull
-                      ? "Event Full"
-                      : "Reserve My Spot"}
+                    : hasPendingCommunityJoin
+                      ? "Approval Pending"
+                      : !isCommunityMember
+                        ? "Join Community First"
+                        : isFull
+                          ? "Event Full"
+                          : "Reserve My Spot"}
                 </Button>
               )
             ) : (
