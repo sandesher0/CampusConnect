@@ -22,6 +22,7 @@ public class GetCommunityById : ControllerBase
     public async Task<ActionResult<CommunityDetailResponse>> HandleAsync(
         [FromRoute] GetCommunityRequest request,
         [FromServices] IGetCommunityDetailsUseCase getCommunityDetailsUseCase,
+        [FromQuery] PageRequest pagination,
         [FromQuery] PageRequest page,
         CancellationToken cancellationToken)
     {
@@ -33,7 +34,7 @@ public class GetCommunityById : ControllerBase
         var response = await getCommunityDetailsUseCase.HandleAsync(
             accountId,
             request.CommunityId,
-            page,
+            pagination,
             cancellationToken);
 
         return Ok(response);

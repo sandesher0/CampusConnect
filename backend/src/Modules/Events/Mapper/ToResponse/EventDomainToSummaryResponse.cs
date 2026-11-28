@@ -10,6 +10,7 @@ public static class EventDomainToSummaryResponse
         return new EventSummaryResponse
         {
             Id = domain.Id,
+            CommunityId = domain.CommunityId,
             Title = domain.Title,
             Location = domain.Location,
             EventDate = domain.EventDate,

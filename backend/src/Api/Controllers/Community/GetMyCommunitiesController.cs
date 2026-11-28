@@ -21,7 +21,7 @@ public class GetMyCommunityController : ControllerBase
     public async Task<ActionResult<PagedResult<Community>>> HandleAsync(
         [FromServices] IGetMyCommunitiesFacade getMyCommunitiesFacade,
         [FromServices] IGetUserIdByAccountIdFacade getUserIdByAccountIdFacade,
-        [FromQuery] PageRequest page,
+        [FromQuery] PageRequest pagination,
         CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(User.FindFirst("sub")?.Value, out var accountId))
@@ -35,7 +35,7 @@ public class GetMyCommunityController : ControllerBase
             throw new AccountNotFoundException(accountId);
         }
 
-        var myCommunities = await getMyCommunitiesFacade.HandleAsync(userId.Value, page, cancellationToken);
+        var myCommunities = await getMyCommunitiesFacade.HandleAsync(userId.Value, pagination, cancellationToken);
         return Ok(myCommunities);
     }
 }

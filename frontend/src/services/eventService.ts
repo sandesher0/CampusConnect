@@ -16,6 +16,15 @@ export const eventService = {
     return res.data;
   },
 
+  // GET api/community/{communityId}/events — returns events for a community
+  getCommunityEvents: async (
+    communityId: string,
+    params?: { page?: number; pageSize?: number }
+  ): Promise<PagedResult<EventSummaryResponse>> => {
+    const res = await apiClient.get<PagedResult<EventSummaryResponse>>(`/community/${communityId}/events`, { params });
+    return res.data;
+  },
+
   // GET api/event/{eventId} — returns EventDetailResponse
   getEventById: async (id: string): Promise<EventDetailResponse> => {
     const res = await apiClient.get<EventDetailResponse>(`/event/${id}`);

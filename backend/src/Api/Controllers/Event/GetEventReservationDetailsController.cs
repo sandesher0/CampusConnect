@@ -24,7 +24,7 @@ public class GetEventReservationDetailsController : ControllerBase
         [FromServices] IGetUserIdByAccountIdFacade getUserIdByAccountIdFacade,
         [FromServices] IGetEventReservationDetailsFacade getEventReservationDetailsFacade,
         [FromRoute] GetEventReservationDetailsRequest request,
-        [FromQuery] PageRequest page,
+        [FromQuery] PageRequest pagination,
         CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(User.FindFirst("sub")?.Value, out var accountId))
@@ -35,7 +35,7 @@ public class GetEventReservationDetailsController : ControllerBase
         var userId = await getUserIdByAccountIdFacade.HandleAsync(accountId, cancellationToken)
             ?? throw new AccountNotFoundException(accountId);
 
-        var reservations = await getEventReservationDetailsFacade.HandleAsync(userId, request.EventId, page, cancellationToken);
+        var reservations = await getEventReservationDetailsFacade.HandleAsync(userId, request.EventId, pagination, cancellationToken);
 
         return Ok(reservations);
     }

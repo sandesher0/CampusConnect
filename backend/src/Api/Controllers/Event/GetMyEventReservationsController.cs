@@ -19,7 +19,7 @@ public class GetMyEventReservationsController : ControllerBase
     public async Task<ActionResult<PagedResult<MyEventReservationResponse>>> HandleAsync(
         [FromServices] IGetUserIdByAccountIdFacade getUserIdByAccountIdFacade,
         [FromServices] IGetMyEventReservationsFacade getMyEventReservationsFacade,
-        [FromQuery] PageRequest page,
+        [FromQuery] PageRequest pagination,
         CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(User.FindFirst("sub")?.Value, out var accountId))
@@ -30,7 +30,7 @@ public class GetMyEventReservationsController : ControllerBase
         var userId = await getUserIdByAccountIdFacade.HandleAsync(accountId, cancellationToken)
             ?? throw new AccountNotFoundException(accountId);
 
-        var reservations = await getMyEventReservationsFacade.HandleAsync(userId, page, cancellationToken);
+        var reservations = await getMyEventReservationsFacade.HandleAsync(userId, pagination, cancellationToken);
 
         return Ok(reservations);
     }

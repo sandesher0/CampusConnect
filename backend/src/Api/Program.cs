@@ -187,6 +187,9 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IGetCommunityDetailsUseCase,
     GetCommunityDetailsUseCase>();
+builder.Services.AddScoped<
+    IGetCommunityEventsUseCase,
+    GetCommunityEventsUseCase>();
 
 builder.Services.AddScoped<
     IJoinPublicCommunityFacade,

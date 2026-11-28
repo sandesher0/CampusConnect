@@ -290,6 +290,40 @@ Paged endpoints use `PageRequest` query binding (`[FromQuery] PageRequest page`)
   - `401 Unauthorized`
   - `404 Not Found`: `CommunityNotFoundException`.
 
+#### `GET api/community/{communityId:guid}/events`
+- **Controller:** `GetCommunityEventsController`
+- **Auth Required:** Yes (`[Authorize]`)
+- **Route Params:** `communityId` (Guid)
+- **Query Params:** `page` (int, opt), `pageSize` (int, opt)
+- **Visibility Rules:**
+  - Private community: only active members (or the community creator) may list events; other users receive `403 Forbidden`.
+  - Public community: non-members receive only `Public` events; members receive all events.
+- **Success Response:** `200 OK`
+  ```json
+  {
+    "items": [
+      {
+        "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "communityId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "title": "Hackathon 2026",
+        "location": "Main Hall",
+        "eventDate": "2026-11-01T09:00:00+00:00",
+        "eventEndDate": "2026-11-01T18:00:00+00:00",
+        "visibility": "Private",
+        "category": "Academic"
+      }
+    ],
+    "totalCount": 1,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+  ```
+- **Error Responses:**
+  - `401 Unauthorized`
+  - `403 Forbidden`: `ForbiddenException` (private community, not a member).
+  - `404 Not Found`: `CommunityNotFoundException`.
+
 #### `POST api/community/create`
 - **Controller:** `CreateCommunityController`
 - **Auth Required:** Yes (`[Authorize]`)
@@ -349,6 +383,7 @@ Paged endpoints use `PageRequest` query binding (`[FromQuery] PageRequest page`)
 - **Controller:** `GetEventController`
 - **Auth Required:** Yes (`[Authorize]`)
 - **Route Params:** `eventId` (Guid, validated by `GetEventRequestValidator`: not empty)
+- **Visibility Rules:** Public events are visible to any authenticated user. Private events are visible only to active members of the hosting community (or the event creator); other users receive `404 Not Found`.
 - **Success Response:** `200 OK`
   ```json
   {

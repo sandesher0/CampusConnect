@@ -20,10 +20,10 @@ public class SearchCommunityController : ControllerBase
     public async Task<ActionResult<PagedResult<Community>>> HandleAsync(
         [FromServices] ISearchCommunityFacade searchCommunityFacade,
         [FromRoute] SearchCommunityRequest request,
-        [FromQuery] PageRequest page,
+        [FromQuery] PageRequest pagination,
         CancellationToken cancellationToken)
     {
-        var communities = await searchCommunityFacade.HandleAsync(request.CommunityName, page, cancellationToken);
+        var communities = await searchCommunityFacade.HandleAsync(request.CommunityName, pagination, cancellationToken);
 
         return Ok(communities);
     }

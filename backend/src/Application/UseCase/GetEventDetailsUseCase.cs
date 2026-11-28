@@ -40,6 +40,18 @@ public class GetEventDetailsUseCase : IGetEventDetailsUseCase
         var membership = await communityMemberRepository.GetAnyByCommunityIdAndUserIdAsync(eventDetail.CommunityId, userId.Value, cancellationToken);
         var isMember = membership?.Status == CommunityMemberStatus.Active;
         var hasPendingRequest = membership?.Status == CommunityMemberStatus.PendingApproval;
+        var isCreator = eventDetail.CreatedBy == userId.Value;
+
+        if (eventDetail.Visibility == EventVisibility.Private && !isMember && !isCreator)
+        {
+            logger.LogWarning(
+                "Private event {EventId} access denied for user {UserId} in community {CommunityId}.",
+                eventId,
+                userId,
+                eventDetail.CommunityId);
+
+            throw new EventNotFoundException(eventId);
+        }
 
         logger.LogDebug(
             "Event details resolved. EventId={EventId}, CommunityId={CommunityId}, UserId={UserId}, MembershipStatus={MembershipStatus}",

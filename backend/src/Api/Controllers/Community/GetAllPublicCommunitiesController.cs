@@ -24,11 +24,11 @@ public class GetAllPublicCommunitiesController : ControllerBase
     [ProducesResponseType(typeof(PagedResult<Community>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PagedResult<Community>>> HandleAsync(
-        [FromQuery] PageRequest page,
+        [FromQuery] PageRequest pagination,
         CancellationToken cancellationToken)
     {
         var communities = await getAllPublicCommunitiesFacade
-            .HandleAsync(page, cancellationToken);
+            .HandleAsync(pagination, cancellationToken);
 
         return Ok(communities);
     }
