@@ -5,6 +5,7 @@ import type {
   Community,
   CommunityDetailResponse,
   CommunityType,
+  PrivateCommunityInviteResponse,
 } from "@/types/community";
 
 export interface CreateCommunityPayload {
@@ -54,5 +55,18 @@ export const communityService = {
   // POST api/community/{id}/join
   joinCommunity: async (id: string): Promise<void> => {
     await apiClient.post(`/community/${id}/join`);
+  },
+
+  createPrivateInvite: async (communityId: string): Promise<PrivateCommunityInviteResponse> => {
+    const res = await apiClient.post<PrivateCommunityInviteResponse>(`/community/${communityId}/invite`);
+    return res.data;
+  },
+
+  joinPrivateCommunityByInvite: async (inviteToken: string): Promise<void> => {
+    await apiClient.post(`/community/invite/${inviteToken}/join`);
+  },
+
+  approvePrivateMember: async (communityId: string, memberId: string): Promise<void> => {
+    await apiClient.post(`/community/${communityId}/members/${memberId}/approve`);
   },
 };

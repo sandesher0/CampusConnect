@@ -4,6 +4,7 @@ using Modules.Auth.Ports;
 using Modules.Communities.Ports;
 using Modules.Events.Domain;
 using Modules.Events.Ports;
+using SharedKernel.Constants;
 using SharedKernel.Exceptions;
 using SharedKernel.Interfaces;
 
@@ -74,7 +75,11 @@ public class JoinEventUseCase : IJoinEventUseCase
             logger.LogWarning(
                 "Join event rejected: UserId={UserId} is not a member of CommunityId={CommunityId}",
                 userId, communityId);
-            throw new ForbiddenException("You need to be a member of the community to join the event");
+            var membershipRequiredException = new CommunityMembershipRequiredException(communityId);
+            membershipRequiredException.Data["communityId"] = communityId;
+            membershipRequiredException.Data["canJoinCommunityDirectly"] = @event.OrganizerCommunity.CommunityType == CommunityType.Public;
+            membershipRequiredException.Data["requiresInviteToJoinCommunity"] = @event.OrganizerCommunity.CommunityType == CommunityType.Private;
+            throw membershipRequiredException;
         }
 
         var isAlreadyReserved = await checkEventReservationStatusFacade.HandleAsync(eventId, userId.Value, cancellationToken);

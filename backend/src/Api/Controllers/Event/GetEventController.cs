@@ -1,8 +1,8 @@
 using Api.Requests;
+using Application.Ports;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Modules.Events.Ports;
 using SharedKernel.Response;
 
 namespace Api.Controllers.Event;
@@ -18,11 +18,16 @@ public class GetEventController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EventDetailResponse>> HandleAsync(
-        [FromServices] IGetEventFacade getEventFacade,
+        [FromServices] IGetEventDetailsUseCase getEventDetailsUseCase,
         [FromRoute] GetEventRequest request,
         CancellationToken cancellationToken)
     {
-        var eventResponse = await getEventFacade.HandleAsync(request.EventId, cancellationToken);
+        if (!Guid.TryParse(User.FindFirst("sub")?.Value, out var accountId))
+        {
+            throw new UnauthorizedAccessException();
+        }
+
+        var eventResponse = await getEventDetailsUseCase.HandleAsync(accountId, request.EventId, cancellationToken);
         return Ok(eventResponse);
     }
 }

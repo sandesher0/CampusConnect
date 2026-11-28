@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Modules.Communities.Ports;
+using SharedKernel.Constants;
 using SharedKernel.Exceptions;
 
 namespace Modules.Communities.Facades;
@@ -32,7 +33,7 @@ public class CommunityMembershipEligibilityFacade
             communityId);
 
         var communityMember =
-            await communityMemberRepository.GetByCommunityIdAndUserId(
+            await communityMemberRepository.GetAnyByCommunityIdAndUserIdAsync(
                 communityId,
                 userId,
                 cancellationToken);
@@ -40,9 +41,16 @@ public class CommunityMembershipEligibilityFacade
         if (communityMember is not null)
         {
             logger.LogWarning(
-                "User {UserId} is already a member of community {CommunityId}",
+                "User {UserId} already has membership state {Status} in community {CommunityId}",
                 userId,
+                communityMember.Status,
                 communityId);
+
+            if (communityMember.Status == CommunityMemberStatus.PendingApproval)
+            {
+                throw new ConflictException(
+                    $"User {userId} already has a pending join request for community {communityId}.");
+            }
 
             throw new InvalidOperationException(
                 $"User {userId} is already a member of community {communityId}.");

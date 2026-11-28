@@ -14,6 +14,9 @@ public static class CommunityMemberDomainToEntityMapper
             CommunityId = domain.CommunityId,
             UserId = domain.UserId,
             MemberType = domain.MemberType,
+            Status = domain.Status,
+            ApprovedAt = domain.ApprovedAt,
+            ApprovedByUserId = domain.ApprovedByUserId,
             CreatedAt = DateTimeOffset.UtcNow
         };
     }

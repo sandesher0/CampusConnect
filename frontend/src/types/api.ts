@@ -9,6 +9,9 @@ export interface ProblemDetails {
   code?: string;
   limitKey?: string;
   limit?: number;
+  communityId?: string;
+  canJoinCommunityDirectly?: boolean;
+  requiresInviteToJoinCommunity?: boolean;
 }
 
 export interface ValidationProblemDetails extends ProblemDetails {
@@ -23,6 +26,9 @@ export class ApiError extends Error {
   public readonly code?: string;
   public readonly limitKey?: string;
   public readonly limit?: number;
+  public readonly communityId?: string;
+  public readonly canJoinCommunityDirectly?: boolean;
+  public readonly requiresInviteToJoinCommunity?: boolean;
 
   constructor(
     status: number,
@@ -32,7 +38,10 @@ export class ApiError extends Error {
     fieldErrors?: Record<string, string[]>,
     code?: string,
     limitKey?: string,
-    limit?: number
+    limit?: number,
+    communityId?: string,
+    canJoinCommunityDirectly?: boolean,
+    requiresInviteToJoinCommunity?: boolean
   ) {
     super(message);
     this.name = "ApiError";
@@ -43,6 +52,9 @@ export class ApiError extends Error {
     this.code = code;
     this.limitKey = limitKey;
     this.limit = limit;
+    this.communityId = communityId;
+    this.canJoinCommunityDirectly = canJoinCommunityDirectly;
+    this.requiresInviteToJoinCommunity = requiresInviteToJoinCommunity;
   }
 
   public getFirstFieldError(): string | undefined {

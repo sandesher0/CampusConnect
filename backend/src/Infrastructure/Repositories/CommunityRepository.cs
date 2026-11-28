@@ -33,6 +33,7 @@ public class CommunityRepository : BaseRepository<AppDbContext, CommunityEntity>
                 communityMember.Any(m =>
                     m.CommunityId == c.Id &&
                     m.UserId == userId &&
+                    m.Status == CommunityMemberStatus.Active &&
                     m.DeletedAt == null)
             ))
             .OrderBy(x => x.CommunityName)

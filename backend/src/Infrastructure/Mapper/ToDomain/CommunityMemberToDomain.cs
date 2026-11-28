@@ -12,7 +12,10 @@ public static class CommunityMemberToDomain
             Id = entity.Id,
             CommunityId = entity.CommunityId,
             UserId = entity.UserId,
-            MemberType = entity.MemberType
+            MemberType = entity.MemberType,
+            Status = entity.Status,
+            ApprovedAt = entity.ApprovedAt,
+            ApprovedByUserId = entity.ApprovedByUserId
         };
     }
 }

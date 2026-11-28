@@ -16,7 +16,7 @@ import Skeleton from "@/components/common/Skeleton";
 import ErrorState from "@/components/common/ErrorState";
 import Pagination from "@/components/common/Pagination";
 import Toast from "@/components/common/Toast";
-import { MemberTypeLabels } from "@/types/community";
+import { MemberTypeLabels, type CommunityMemberResponse, type PrivateCommunityInviteResponse } from "@/types/community";
 
 export default function CommunityDetailPage() {
   return (
@@ -43,6 +43,7 @@ function CommunityDetailContent() {
 
   const [membersPage, setMembersPage] = useState(1);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+  const [inviteResponse, setInviteResponse] = useState<PrivateCommunityInviteResponse | null>(null);
 
   const { data: community, status, isFetching, error, refetch } = useQuery({
     queryKey: queryKeys.communities.detail(id, { page: membersPage, pageSize: 20 }),
@@ -56,6 +57,8 @@ function CommunityDetailContent() {
       setToast({ message: "You have joined this community!", type: "success" });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.communities.all() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.communities.mine() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.communities.detail(id) }),
       ]);
     },
     onError: (err) => {
@@ -63,9 +66,30 @@ function CommunityDetailContent() {
     },
   });
 
-  const members = community?.communityMembers?.items ?? [];
-  const totalPages = community?.communityMembers?.totalPages ?? 1;
-  const isMember = user ? members.some((m) => m.userId === user.userId || m.userId === user.id) : false;
+  const createInviteMutation = useMutation({
+    mutationFn: () => communityService.createPrivateInvite(id),
+    onSuccess: (data) => {
+      setInviteResponse(data);
+      setToast({ message: "Invite link created for this private community.", type: "success" });
+    },
+    onError: (err) => {
+      setToast({ message: getApiErrorMessage(err, "Failed to create invite link."), type: "error" });
+    },
+  });
+
+  const approveMemberMutation = useMutation({
+    mutationFn: (memberId: string) => communityService.approvePrivateMember(id, memberId),
+    onSuccess: async () => {
+      setToast({ message: "Member approved successfully.", type: "success" });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.communities.detail(id) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.communities.mine() }),
+      ]);
+    },
+    onError: (err) => {
+      setToast({ message: getApiErrorMessage(err, "Failed to approve member."), type: "error" });
+    },
+  });
 
   if (status === "pending") {
     return (
@@ -88,6 +112,38 @@ function CommunityDetailContent() {
       </div>
     );
   }
+
+  const members = community.communityMembers?.items ?? [];
+  const totalPages = community.communityMembers?.totalPages ?? 1;
+  const activeMembers = members.filter((member) => member.status === "Active");
+  const pendingMembers = members.filter((member) => member.status === "PendingApproval");
+  const isMember = community.currentUserIsMember;
+  const isPendingMember = community.currentUserHasPendingJoinRequest;
+  const currentUserId = user?.userId ?? user?.id ?? null;
+  const isAdmin = Boolean(
+    currentUserId &&
+      (community.createdBy === currentUserId ||
+        members.some(
+          (member) =>
+            member.userId === currentUserId &&
+            member.status === "Active" &&
+            member.memberType === "ClubOfficer"
+        ))
+  );
+  const inviteUrl =
+    inviteResponse && typeof window !== "undefined"
+      ? `${window.location.origin}${inviteResponse.invitePath}`
+      : inviteResponse?.invitePath;
+
+  const handleCopyInvite = async () => {
+    if (!inviteUrl) return;
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setToast({ message: "Invite link copied to clipboard.", type: "success" });
+    } catch {
+      setToast({ message: "Could not copy the invite link. You can copy it manually.", type: "error" });
+    }
+  };
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-12 sm:px-8 space-y-8">
@@ -131,10 +187,20 @@ function CommunityDetailContent() {
               {" / "}
               <span className="text-ink">{community.maximumMembers}</span>
             </p>
+            {community.requiresInviteToJoin && !isMember && !isPendingMember && (
+              <p className="mt-3 text-sm font-medium text-muted">
+                Private community. New members can only join with an invite link and must be approved by an admin.
+              </p>
+            )}
+            {isPendingMember && (
+              <p className="mt-3 text-sm font-medium text-primary-on-tint">
+                Your join request is pending admin approval.
+              </p>
+            )}
           </div>
 
-          <div>
-            {user && community.communityType === "Public" && !isMember && (
+          <div className="space-y-3">
+            {user && community.canCurrentUserJoinDirectly && !isMember && !isPendingMember && (
               <Button
                 variant="primary"
                 onClick={() => joinMutation.mutate()}
@@ -154,9 +220,69 @@ function CommunityDetailContent() {
                 <span>You are a member</span>
               </div>
             )}
+
+            {isPendingMember && (
+              <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-primary-tint border border-border-card text-primary-on-tint text-xs font-bold">
+                <span>Pending admin approval</span>
+              </div>
+            )}
+
+            {isAdmin && community.communityType === "Private" && (
+              <Button
+                variant="outline"
+                onClick={() => createInviteMutation.mutate()}
+                loading={createInviteMutation.isPending}
+                disabled={createInviteMutation.isPending}
+              >
+                {createInviteMutation.isPending ? "Creating Invite..." : "Create Invite Link"}
+              </Button>
+            )}
           </div>
         </div>
       </Card>
+
+      {isAdmin && community.communityType === "Private" && inviteResponse && (
+        <Card className="p-6 sm:p-8" hoverEffect={false}>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="text-xl font-[800] text-ink">Latest Invite Link</h2>
+              <p className="mt-1 text-sm text-muted">
+                Single-use invite. Expires on {new Date(inviteResponse.expiresAt).toLocaleString()}.
+              </p>
+              <p className="mt-3 rounded-[16px] border border-border-card bg-page px-4 py-3 text-sm font-medium text-ink break-all">
+                {inviteUrl}
+              </p>
+            </div>
+            <Button variant="primary" onClick={() => void handleCopyInvite()}>
+              Copy Invite Link
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {isAdmin && community.communityType === "Private" && (
+        <Card className="p-6 sm:p-8" hoverEffect={false}>
+          <h2 className="text-xl font-[800] text-ink">Pending Join Requests</h2>
+          <p className="mt-1 text-sm text-muted">
+            Approve members after they redeem an invite link.
+          </p>
+
+          {pendingMembers.length === 0 ? (
+            <p className="pt-6 text-sm text-muted">No pending requests on this page.</p>
+          ) : (
+            <div className="mt-6 divide-y divide-border-divider">
+              {pendingMembers.map((member) => (
+                <PendingMemberRow
+                  key={member.memberId}
+                  member={member}
+                  isApproving={approveMemberMutation.isPending}
+                  onApprove={() => approveMemberMutation.mutate(member.memberId)}
+                />
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* Members List Card */}
       <Card className="p-6 sm:p-10" hoverEffect={false}>
@@ -164,11 +290,11 @@ function CommunityDetailContent() {
           Community Members ({community.communityMembers?.totalCount ?? 0})
         </h2>
 
-        {members.length === 0 ? (
+        {activeMembers.length === 0 ? (
           <p className="text-sm text-muted py-4">No members listed yet.</p>
         ) : (
           <div className="divide-y divide-border-divider">
-            {members.map((member) => (
+            {activeMembers.map((member) => (
               <div key={member.memberId} className="py-4 flex items-center justify-between">
                 <div className="flex items-center gap-3.5">
                   <Avatar name={member.user.firstName || member.user.email} size="md" />
@@ -195,6 +321,39 @@ function CommunityDetailContent() {
           isLoading={isFetching}
         />
       </Card>
+    </div>
+  );
+}
+
+function PendingMemberRow({
+  member,
+  isApproving,
+  onApprove,
+}: {
+  member: CommunityMemberResponse;
+  isApproving: boolean;
+  onApprove: () => void;
+}) {
+  return (
+    <div className="py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-3.5">
+        <Avatar name={member.user.firstName || member.user.email} size="md" />
+        <div>
+          <p className="text-sm font-bold text-ink">
+            {member.user.firstName} {member.user.lastName}
+          </p>
+          <p className="text-xs text-muted font-medium">{member.user.email}</p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <span className="text-xs font-bold px-3 py-1 rounded-full bg-primary-tint text-primary-on-tint">
+          Pending Approval
+        </span>
+        <Button variant="primary" size="sm" onClick={onApprove} disabled={isApproving} loading={isApproving}>
+          Approve
+        </Button>
+      </div>
     </div>
   );
 }

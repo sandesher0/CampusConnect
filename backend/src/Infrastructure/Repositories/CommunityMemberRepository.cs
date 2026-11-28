@@ -16,15 +16,34 @@ public class CommunityMemberRepository : BaseRepository<AppDbContext, CommunityM
 
     public async Task<CommunityMember?> GetByCommunityIdAndUserId(Guid communityId, Guid userId, CancellationToken cancellationToken)
     {
-        var communityMember = await dbSet.
-        AsNoTracking().
-        Where(cm => cm.CommunityId == communityId && cm.UserId == userId).
-        FirstOrDefaultAsync(cancellationToken);
+        var communityMember = await dbSet
+            .AsNoTracking()
+            .Where(cm =>
+                cm.CommunityId == communityId &&
+                cm.UserId == userId &&
+                cm.Status == CommunityMemberStatus.Active &&
+                cm.DeletedAt == null)
+            .FirstOrDefaultAsync(cancellationToken);
+
         if (communityMember is null)
         {
             return null;
         }
+
         return CommunityMemberToDomain.ToDomain(communityMember);
+    }
+
+    public async Task<CommunityMember?> GetAnyByCommunityIdAndUserIdAsync(Guid communityId, Guid userId, CancellationToken cancellationToken)
+    {
+        var communityMember = await dbSet
+            .AsNoTracking()
+            .Where(cm =>
+                cm.CommunityId == communityId &&
+                cm.UserId == userId &&
+                cm.DeletedAt == null)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return communityMember is null ? null : CommunityMemberToDomain.ToDomain(communityMember);
     }
 
     public  Task<PagedResult<CommunityMemberEntity>> GetByCommunityIdAsync(
@@ -46,7 +65,10 @@ public class CommunityMemberRepository : BaseRepository<AppDbContext, CommunityM
     {
         return dbSet
             .AsNoTracking()
-            .Where(x => x.CommunityId == communityId && x.DeletedAt == null)
+            .Where(x =>
+                x.CommunityId == communityId &&
+                x.DeletedAt == null &&
+                x.Status == CommunityMemberStatus.Active)
             .CountAsync(cancellationToken);
     }
 

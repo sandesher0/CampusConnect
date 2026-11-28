@@ -32,7 +32,7 @@ public class CommunityMembershipEligibilityFacadeTests
         var userId = CommunityTestData.DefaultUserId;
         var ct = new CancellationToken();
         var existingMember = CommunityTestData.CreateCommunityMember(communityId: communityId, userId: userId);
-        communityMemberRepository.GetByCommunityIdAndUserId(communityId, userId, ct).Returns(existingMember);
+        communityMemberRepository.GetAnyByCommunityIdAndUserIdAsync(communityId, userId, ct).Returns(existingMember);
 
         var ex = await Should.ThrowAsync<InvalidOperationException>(() => sut.HandleAsync(communityId, userId, ct));
 
@@ -46,13 +46,13 @@ public class CommunityMembershipEligibilityFacadeTests
         var communityId = CommunityTestData.DefaultCommunityId;
         var userId = CommunityTestData.DefaultUserId;
         var ct = new CancellationToken();
-        communityMemberRepository.GetByCommunityIdAndUserId(communityId, userId, ct).Returns((CommunityMember?)null);
+        communityMemberRepository.GetAnyByCommunityIdAndUserIdAsync(communityId, userId, ct).Returns((CommunityMember?)null);
         communityRepository.GetByIdAsync(communityId, ct).Returns(CommunityTestData.CreateCommunityEntity(id: communityId, maximumMembers: 100));
         communityMemberRepository.CountByCommunityIdAsync(communityId, ct).Returns(5);
 
         await Should.NotThrowAsync(() => sut.HandleAsync(communityId, userId, ct));
 
-        await communityMemberRepository.Received(1).GetByCommunityIdAndUserId(communityId, userId, ct);
+        await communityMemberRepository.Received(1).GetAnyByCommunityIdAndUserIdAsync(communityId, userId, ct);
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public class CommunityMembershipEligibilityFacadeTests
         var communityId = CommunityTestData.DefaultCommunityId;
         var userId = CommunityTestData.DefaultUserId;
         var ct = new CancellationToken();
-        communityMemberRepository.GetByCommunityIdAndUserId(communityId, userId, ct).Returns((CommunityMember?)null);
+        communityMemberRepository.GetAnyByCommunityIdAndUserIdAsync(communityId, userId, ct).Returns((CommunityMember?)null);
         communityRepository.GetByIdAsync(communityId, ct).Returns(CommunityTestData.CreateCommunityEntity(id: communityId, maximumMembers: 2));
         communityMemberRepository.CountByCommunityIdAsync(communityId, ct).Returns(2);
 

@@ -175,7 +175,13 @@ public class JoinEventUseCaseTests
             OrganizerCommunity = new EventOrganizerCommunityResponse { CommunityId = communityId, CommunityName = "Comm", CommunityType = SharedKernel.Constants.CommunityType.Public }
         });
         checkCommunityMembershipFacade.HandleAsync(userId, communityId, ct)
-            .Returns(new CommunityMember { CommunityId = communityId, UserId = userId, MemberType = SharedKernel.Constants.MemberType.ClubMember });
+            .Returns(new CommunityMember
+            {
+                CommunityId = communityId,
+                UserId = userId,
+                MemberType = SharedKernel.Constants.MemberType.ClubMember,
+                Status = SharedKernel.Constants.CommunityMemberStatus.Active
+            });
         checkEventReservationStatusFacade.HandleAsync(eventId, userId, ct).Returns(true);
 
         var ex = await Should.ThrowAsync<ConflictException>(() => sut.HandleAsync(accountId, eventId, communityId, ct));
@@ -214,7 +220,13 @@ public class JoinEventUseCaseTests
             OrganizerCommunity = new EventOrganizerCommunityResponse { CommunityId = communityId, CommunityName = "Comm", CommunityType = SharedKernel.Constants.CommunityType.Public }
         });
         checkCommunityMembershipFacade.HandleAsync(userId, communityId, ct)
-            .Returns(new CommunityMember { CommunityId = communityId, UserId = userId, MemberType = SharedKernel.Constants.MemberType.ClubMember });
+            .Returns(new CommunityMember
+            {
+                CommunityId = communityId,
+                UserId = userId,
+                MemberType = SharedKernel.Constants.MemberType.ClubMember,
+                Status = SharedKernel.Constants.CommunityMemberStatus.Active
+            });
         checkEventReservationStatusFacade.HandleAsync(eventId, userId, ct).Returns(false);
         unitOfWork.ExecuteInTransactionAsync(Arg.Any<Func<CancellationToken, Task>>(), ct)
             .Returns(callInfo =>
