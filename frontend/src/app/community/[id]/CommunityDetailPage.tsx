@@ -19,6 +19,7 @@ import Pagination from "@/components/common/Pagination";
 import Toast from "@/components/common/Toast";
 import { MemberTypeLabels, type CommunityMemberResponse, type PrivateCommunityInviteResponse } from "@/types/community";
 import type { EventSummaryResponse } from "@/types/event";
+import { PAGE_SIZE } from "@/types/pagination";
 
 export default function CommunityDetailPage() {
   return (
@@ -49,8 +50,8 @@ function CommunityDetailContent() {
   const [inviteResponse, setInviteResponse] = useState<PrivateCommunityInviteResponse | null>(null);
 
   const { data: community, status, isFetching, error, refetch } = useQuery({
-    queryKey: queryKeys.communities.detail(id, { page: membersPage, pageSize: 20 }),
-    queryFn: () => communityService.getCommunityById(id, { page: membersPage, pageSize: 20 }),
+    queryKey: queryKeys.communities.detail(id, { page: membersPage, pageSize: PAGE_SIZE }),
+    queryFn: () => communityService.getCommunityById(id, { page: membersPage, pageSize: PAGE_SIZE }),
     enabled: !!id,
   });
 
@@ -63,8 +64,8 @@ function CommunityDetailContent() {
     status: eventsStatus,
     isFetching: isFetchingEvents,
   } = useQuery({
-    queryKey: queryKeys.communities.events(id, { page: eventsPage, pageSize: 6 }),
-    queryFn: () => eventService.getCommunityEvents(id, { page: eventsPage, pageSize: 6 }),
+    queryKey: queryKeys.communities.events(id, { page: eventsPage, pageSize: PAGE_SIZE }),
+    queryFn: () => eventService.getCommunityEvents(id, { page: eventsPage, pageSize: PAGE_SIZE }),
     enabled: Boolean(id) && canViewCommunityEvents,
   });
 

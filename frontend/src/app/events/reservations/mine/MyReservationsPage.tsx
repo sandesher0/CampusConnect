@@ -21,6 +21,7 @@ import ConfirmDialog from "@/components/common/ConfirmDialog";
 import Toast from "@/components/common/Toast";
 import { getApiErrorMessage } from "@/lib/apiError";
 import type { MyEventReservationResponse } from "@/types/event";
+import { PAGE_SIZE } from "@/types/pagination";
 
 export default function MyReservationsPage() {
   return (
@@ -61,7 +62,7 @@ function MyReservationsContent() {
   } = usePaginatedQuery<MyEventReservationResponse>({
     queryKeyPrefix: queryKeys.events.myReservations(),
     queryFn: eventService.getMyReservations,
-    defaultPageSize: 10,
+    defaultPageSize: PAGE_SIZE,
     enabled: Boolean(user),
   });
 

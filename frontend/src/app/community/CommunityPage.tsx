@@ -15,6 +15,7 @@ import EmptyState from "@/components/common/EmptyState";
 import ErrorState from "@/components/common/ErrorState";
 import Pagination from "@/components/common/Pagination";
 import type { Community } from "@/types/community";
+import { PAGE_SIZE } from "@/types/pagination";
 
 export default function CommunityPage() {
   return (
@@ -44,15 +45,15 @@ function CommunityPageContent() {
 
   // Search communities query
   const searchQuery = useQuery({
-    queryKey: queryKeys.communities.search(activeSearch, { page, pageSize: 12 }),
-    queryFn: () => communityService.searchCommunities(activeSearch, { page, pageSize: 12 }),
+    queryKey: queryKeys.communities.search(activeSearch, { page, pageSize: PAGE_SIZE }),
+    queryFn: () => communityService.searchCommunities(activeSearch, { page, pageSize: PAGE_SIZE }),
     enabled: isSearching,
   });
 
   // Browse all public communities query
   const allQuery = useQuery({
-    queryKey: queryKeys.communities.list({ page, pageSize: 12 }),
-    queryFn: () => communityService.getCommunities({ page, pageSize: 12 }),
+    queryKey: queryKeys.communities.list({ page, pageSize: PAGE_SIZE }),
+    queryFn: () => communityService.getCommunities({ page, pageSize: PAGE_SIZE }),
     enabled: !isSearching,
   });
 

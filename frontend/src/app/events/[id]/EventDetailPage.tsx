@@ -20,6 +20,7 @@ import ConfirmDialog from "@/components/common/ConfirmDialog";
 import Toast from "@/components/common/Toast";
 import Pagination from "@/components/common/Pagination";
 import type { EventReservationSummaryResponse } from "@/types/event";
+import { PAGE_SIZE } from "@/types/pagination";
 
 export default function EventDetailPage() {
   return (
@@ -70,8 +71,8 @@ function EventDetailContent() {
     isFetching: isFetchingReservations,
     error: reservationsError,
   } = useQuery({
-    queryKey: queryKeys.events.reservations(id, { page: reservationsPage, pageSize: 20 }),
-    queryFn: () => eventService.getEventReservations(id, { page: reservationsPage, pageSize: 20 }),
+    queryKey: queryKeys.events.reservations(id, { page: reservationsPage, pageSize: PAGE_SIZE }),
+    queryFn: () => eventService.getEventReservations(id, { page: reservationsPage, pageSize: PAGE_SIZE }),
     enabled: Boolean(id && isOwner),
     retry: false,
   });

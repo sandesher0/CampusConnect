@@ -2,7 +2,7 @@
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
-import type { PagedResult } from "@/types/pagination";
+import { PAGE_SIZE, type PagedResult } from "@/types/pagination";
 
 interface UsePaginatedQueryOptions<TData> {
   queryKeyPrefix: readonly unknown[];
@@ -14,7 +14,7 @@ interface UsePaginatedQueryOptions<TData> {
 export function usePaginatedQuery<TData>({
   queryKeyPrefix,
   queryFn,
-  defaultPageSize = 20,
+  defaultPageSize = PAGE_SIZE,
   enabled = true,
 }: UsePaginatedQueryOptions<TData>) {
   const router = useRouter();
@@ -30,7 +30,7 @@ export function usePaginatedQuery<TData>({
   const pageSize = useMemo(() => {
     const rawPageSize = searchParams.get("pageSize");
     const parsed = rawPageSize ? parseInt(rawPageSize, 10) : defaultPageSize;
-    return isNaN(parsed) || parsed < 1 ? defaultPageSize : Math.min(parsed, 50);
+    return isNaN(parsed) || parsed < 1 ? defaultPageSize : Math.min(parsed, PAGE_SIZE);
   }, [searchParams, defaultPageSize]);
 
   const setPage = useCallback(

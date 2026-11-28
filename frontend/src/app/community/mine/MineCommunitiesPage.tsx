@@ -16,6 +16,7 @@ import ErrorState from "@/components/common/ErrorState";
 import Pagination from "@/components/common/Pagination";
 import { useState } from "react";
 import type { Community } from "@/types/community";
+import { PAGE_SIZE } from "@/types/pagination";
 
 export default function MineCommunitiesPage() {
   return (
@@ -47,8 +48,8 @@ function MineCommunitiesContent() {
     error,
     refetch,
   } = useQuery({
-    queryKey: queryKeys.communities.mine({ page, pageSize: 12 }),
-    queryFn: () => communityService.getMyCommunities({ page, pageSize: 12 }),
+    queryKey: queryKeys.communities.mine({ page, pageSize: PAGE_SIZE }),
+    queryFn: () => communityService.getMyCommunities({ page, pageSize: PAGE_SIZE }),
     enabled: Boolean(user),
   });
 
