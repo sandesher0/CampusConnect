@@ -23,6 +23,7 @@ public class GetCommunityById : ControllerBase
         [FromRoute] GetCommunityRequest request,
         [FromServices] IGetCommunityDetailsUseCase getCommunityDetailsUseCase,
         [FromQuery] PageRequest pagination,
+        [FromQuery] PageRequest page,
         CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(User.FindFirst("sub")?.Value, out var accountId))
