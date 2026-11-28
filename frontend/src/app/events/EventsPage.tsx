@@ -16,6 +16,7 @@ import ErrorState from "@/components/common/ErrorState";
 import Pagination from "@/components/common/Pagination";
 import Button from "@/components/common/Button";
 import type { EventSummaryResponse } from "@/types/event";
+import { PAGE_SIZE } from "@/types/pagination";
 
 export default function EventsPage() {
   return (
@@ -49,7 +50,7 @@ function EventsPageContent() {
   } = usePaginatedQuery<EventSummaryResponse>({
     queryKeyPrefix: queryKeys.events.all(),
     queryFn: eventService.getEvents,
-    defaultPageSize: 12,
+    defaultPageSize: PAGE_SIZE,
   });
 
   const now = new Date();
