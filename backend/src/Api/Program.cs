@@ -117,8 +117,17 @@ builder.Services.AddScoped<
     ICommunityMemberRepository,
     CommunityMemberRepository>();
 builder.Services.AddScoped<
+    ICommunityPostRepository,
+    CommunityPostRepository>();
+builder.Services.AddScoped<
     ICommunityInviteRepository,
     CommunityInviteRepository>();
+builder.Services.AddScoped<
+    ICreateCommunityPostFacade,
+    CreateCommunityPostFacade>();
+builder.Services.AddScoped<
+    IGetCommunityPostsFacade,
+    GetCommunityPostsFacade>();
 
 builder.Services.AddScoped<
     IChangePasswordFacade,
@@ -202,6 +211,12 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IGetCommunityDetailsUseCase,
     GetCommunityDetailsUseCase>();
+builder.Services.AddScoped<
+    ICreateCommunityPostUseCase,
+    CreateCommunityPostUseCase>();
+builder.Services.AddScoped<
+    IGetCommunityPostsUseCase,
+    GetCommunityPostsUseCase>();
 builder.Services.AddScoped<
     IGetCommunityEventsUseCase,
     GetCommunityEventsUseCase>();
