@@ -58,6 +58,7 @@ public class GetCurrentUserFacadeTests
                 Major = "Computer Science",
                 Bio = "Campus event enthusiast.",
                 Interests = ["Robotics", "AI"],
+                OnboardingCompletedAt = DateTimeOffset.Parse("2026-01-02T00:00:00Z"),
                 CreatedAt = DateTimeOffset.Parse("2026-01-01T00:00:00Z")
             }
         };
@@ -80,5 +81,6 @@ public class GetCurrentUserFacadeTests
         result.User.Major.ShouldBe("Computer Science");
         result.User.Bio.ShouldBe("Campus event enthusiast.");
         result.User.Interests.ShouldBe(["Robotics", "AI"]);
+        result.User.OnboardingCompletedAt.ShouldBe(accountEntity.User.OnboardingCompletedAt);
     }
 }

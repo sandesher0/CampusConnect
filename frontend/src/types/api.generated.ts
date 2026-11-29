@@ -840,7 +840,9 @@ export interface paths {
                 query?: {
                     Page?: number | string;
                     PageSize?: number | string;
-                    Skip?: number | string;
+                    Category?: components["schemas"]["EventCategory"];
+                    FromDate?: string;
+                    ToDate?: string;
                 };
                 header?: never;
                 path?: never;
@@ -857,6 +859,17 @@ export interface paths {
                         "text/plain": components["schemas"]["PagedResultOfEventSummaryResponse"];
                         "application/json": components["schemas"]["PagedResultOfEventSummaryResponse"];
                         "text/json": components["schemas"]["PagedResultOfEventSummaryResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -2484,6 +2497,7 @@ export interface components {
             major?: null | string;
             bio?: null | string;
             interests?: null | string[];
+            completeOnboarding?: null | boolean;
         };
         UserInfo: {
             /** Format: uuid */
@@ -2496,6 +2510,8 @@ export interface components {
             major?: null | string;
             bio?: null | string;
             interests?: string[];
+            /** Format: date-time */
+            onboardingCompletedAt?: null | string;
         };
         UserLimitsResponse: {
             planCode: string;

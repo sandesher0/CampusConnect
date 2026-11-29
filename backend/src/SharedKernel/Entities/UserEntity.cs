@@ -18,6 +18,7 @@ public class UserEntity
     public string? Major { get; set; }
     public string? Bio { get; set; }
     public string[] Interests { get; set; } = [];
+    public DateTimeOffset? OnboardingCompletedAt { get; set; }
 
     public required DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }

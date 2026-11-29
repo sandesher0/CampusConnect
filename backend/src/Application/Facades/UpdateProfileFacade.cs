@@ -49,7 +49,13 @@ public class UpdateProfileFacade : IUpdateProfileFacade
                 .ToArray();
         }
 
-        user.UpdatedAt = timeProvider.GetUtcNow();
+        var now = timeProvider.GetUtcNow();
+        if (profile.CompleteOnboarding is true && user.OnboardingCompletedAt is null)
+        {
+            user.OnboardingCompletedAt = now;
+        }
+
+        user.UpdatedAt = now;
 
         await userProfileRepository.UpdateAsync(user, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);

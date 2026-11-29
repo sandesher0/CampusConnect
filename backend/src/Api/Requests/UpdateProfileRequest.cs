@@ -7,4 +7,5 @@ public class UpdateProfileRequest
     public string? Major { get; set; }
     public string? Bio { get; set; }
     public string[]? Interests { get; set; }
+    public bool? CompleteOnboarding { get; set; }
 }

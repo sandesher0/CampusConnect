@@ -1,4 +1,5 @@
 // Ref: workflow.md §6 State Management Strategy | Feature: Query Keys
+import type { EventListParams } from "@/types/event";
 
 export const queryKeys = {
   // Auth & Current User
@@ -10,7 +11,7 @@ export const queryKeys = {
   // Events
   events: {
     all: () => ["events"] as const,
-    list: (params?: { page?: number; pageSize?: number }) =>
+    list: (params?: EventListParams) =>
       [...queryKeys.events.all(), "list", params ?? {}] as const,
     detail: (id: string) => [...queryKeys.events.all(), "detail", id] as const,
     reservations: (id: string, params?: { page?: number; pageSize?: number }) =>

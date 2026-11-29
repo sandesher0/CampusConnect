@@ -196,7 +196,8 @@ Paged endpoints use `PageRequest` query binding (`[FromQuery] PageRequest page`)
       "profileImageUrl": null,
       "major": "Computer Science",
       "bio": "Campus event enthusiast.",
-      "interests": ["Robotics", "AI"]
+      "interests": ["Robotics", "AI"],
+      "onboardingCompletedAt": "2026-11-29T12:00:00Z"
     }
   }
   ```
@@ -214,7 +215,8 @@ Paged endpoints use `PageRequest` query binding (`[FromQuery] PageRequest page`)
     "lastName": "Doe",
     "major": "Computer Science",
     "bio": "Campus event enthusiast.",
-    "interests": ["Robotics", "AI"]
+    "interests": ["Robotics", "AI"],
+    "completeOnboarding": true
   }
   ```
 - **Validation Rules (`UpdateProfileRequestValidator`):**
@@ -228,6 +230,7 @@ Paged endpoints use `PageRequest` query binding (`[FromQuery] PageRequest page`)
   - Interests are trimmed, empty values removed, and duplicates (case-insensitive) collapsed.
   - Omitting `interests` (`null`) leaves the existing interests unchanged; sending `[]` clears them.
   - `Interests` is persisted as PostgreSQL `jsonb` (`text[]`-shaped JSON array).
+  - `completeOnboarding: true` sets `User.OnboardingCompletedAt` once if it is still null; normal profile edits should omit it.
 - **Success Response:** `204 No Content`
 - **Error Responses:**
   - `400 Bad Request`: Validation failure.
@@ -444,7 +447,8 @@ Paged endpoints use `PageRequest` query binding (`[FromQuery] PageRequest page`)
 #### `GET api/event/all`
 - **Controller:** `GetAllPublicEventController`
 - **Auth Required:** Yes (`[Authorize]`)
-- **Query Params:** `page` (int, opt), `pageSize` (int, opt)
+- **Query Params:** `page` (int, opt), `pageSize` (int, opt), `category` (`EventCategory`, opt), `fromDate` (ISO 8601 `DateTimeOffset`, opt), `toDate` (ISO 8601 `DateTimeOffset`, opt)
+- **Filtering:** `category` matches the event's category exactly. `fromDate` and `toDate` filter by event start date using inclusive bounds (`eventDate >= fromDate` and `eventDate <= toDate`). Both dates must be valid and `fromDate` must be earlier than or equal to `toDate`. Date-only UI values are sent as UTC day boundaries.
 - **Success Response:** `200 OK`
   ```json
   {
@@ -466,6 +470,7 @@ Paged endpoints use `PageRequest` query binding (`[FromQuery] PageRequest page`)
   }
   ```
 - **Error Responses:**
+  - `400 Bad Request`: invalid pagination, category, or date range
   - `401 Unauthorized`
 
 #### `GET api/event/{eventId:guid}`

@@ -14,12 +14,35 @@ public class EventRepository : BaseRepository<AppDbContext, EventEntity>, IEvent
     {
     }
 
-    public async Task<PagedResult<Event>> GetAllPublicEventAsync(PageRequest page, CancellationToken cancellationToken)
+    public async Task<PagedResult<Event>> GetAllPublicEventAsync(
+        PageRequest page,
+        GetAllPublicEventFilter filter,
+        CancellationToken cancellationToken)
     {
-        var pagedEntities = await dbSet.AsNoTracking()
+        var query = dbSet.AsNoTracking()
             .Where(e => e.Visibility == EventVisibility.Public &&
                         e.DeletedAt == null &&
-                        e.EventEndDate >= DateTimeOffset.UtcNow)
+                        e.EventEndDate >= DateTimeOffset.UtcNow);
+
+        if (filter.Category.HasValue)
+        {
+            var category = filter.Category.Value;
+            query = query.Where(e => e.Category == category);
+        }
+
+        if (filter.FromDate.HasValue)
+        {
+            var fromDate = filter.FromDate.Value;
+            query = query.Where(e => e.EventDate >= fromDate);
+        }
+
+        if (filter.ToDate.HasValue)
+        {
+            var toDate = filter.ToDate.Value;
+            query = query.Where(e => e.EventDate <= toDate);
+        }
+
+        var pagedEntities = await query
             .OrderBy(e => e.EventDate)
             .ToPagedAsync(page, cancellationToken);
 

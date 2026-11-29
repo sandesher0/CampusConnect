@@ -2,7 +2,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -94,6 +94,8 @@ function ProfileContent() {
     handleSubmit: handleProfileSubmit,
     reset: resetProfile,
     setError: setProfileFieldError,
+    control: profileControl,
+    setValue: setProfileValue,
     formState: { errors: profileErrors },
   } = useForm<UpdateProfileValues>({
     resolver: zodResolver(updateProfileSchema),
@@ -102,8 +104,11 @@ function ProfileContent() {
       lastName: user?.user.lastName ?? "",
       major: user?.user.major ?? "",
       bio: user?.user.bio ?? "",
+      interests: user?.user.interests ?? [],
     },
   });
+
+  const profileInterests = useWatch({ control: profileControl, name: "interests" }) ?? [];
 
   const updateProfileMutation = useMutation({
     mutationFn: (values: UpdateProfileValues) =>
@@ -112,6 +117,7 @@ function ProfileContent() {
         lastName: values.lastName.trim(),
         major: values.major?.trim() || null,
         bio: values.bio?.trim() || null,
+        interests: values.interests ?? [],
       }),
     onSuccess: async () => {
       const updated = await userService.getCurrentUser();
@@ -121,6 +127,7 @@ function ProfileContent() {
         lastName: updated.user.lastName,
         major: updated.user.major ?? "",
         bio: updated.user.bio ?? "",
+        interests: updated.user.interests ?? [],
       });
       await queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
       setToast({ message: "Profile updated successfully!", type: "success" });
@@ -300,6 +307,24 @@ function ProfileContent() {
                     {user.user.bio || "No bio added yet."}
                   </p>
                 </div>
+
+                <div className="rounded-[14px] border border-border-card bg-page p-4 sm:col-span-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted">Interests</p>
+                  {(user.user.interests ?? []).length > 0 ? (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {(user.user.interests ?? []).map((interest) => (
+                        <span
+                          key={interest}
+                          className="rounded-full bg-primary-tint px-3 py-1 text-xs font-bold text-primary-on-tint"
+                        >
+                          {interest}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-sm font-semibold text-muted">No interests added yet.</p>
+                  )}
+                </div>
               </div>
             </Card>
           </div>
@@ -357,6 +382,29 @@ function ProfileContent() {
                   placeholder="A short introduction about yourself, your interests, and what you're looking for."
                   hasError={Boolean(profileErrors.bio)}
                   {...registerProfile("bio")}
+                />
+              </Field>
+
+              <Field
+                id="interests"
+                label="Interests"
+                hint="Separate interests with commas (up to 10)."
+                error={profileErrors.interests?.message}
+              >
+                <Input
+                  id="interests"
+                  placeholder="Robotics, Music, Volunteering"
+                  value={profileInterests.join(", ")}
+                  onChange={(event) =>
+                    setProfileValue(
+                      "interests",
+                      event.target.value
+                        .split(",")
+                        .map((interest) => interest.trim())
+                        .filter(Boolean),
+                      { shouldValidate: true }
+                    )
+                  }
                 />
               </Field>
 

@@ -16,4 +16,5 @@ public class UserInfo
     public string? Major { get; set; }
     public string? Bio { get; set; }
     public string[] Interests { get; set; } = [];
+    public DateTimeOffset? OnboardingCompletedAt { get; set; }
 }

@@ -44,7 +44,8 @@ public class GetCurrentUserFacade : IGetCurrentUserFacade
                 ProfileImageUrl = accountInfo.User.ProfileImageUrl,
                 Major = accountInfo.User.Major,
                 Bio = accountInfo.User.Bio,
-                Interests = accountInfo.User.Interests
+                Interests = accountInfo.User.Interests,
+                OnboardingCompletedAt = accountInfo.User.OnboardingCompletedAt
             }
         };
     }

@@ -4,6 +4,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/layouts/Header";
 import Footer from "@/components/layouts/Footer";
+import OnboardingGuard from "@/components/layouts/OnboardingGuard";
 import AppQueryClientProvider from "@/app/query-client";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="min-h-full flex flex-col bg-[var(--bg-page)] text-[var(--ink)]">
         <AppQueryClientProvider>
+          <OnboardingGuard />
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />

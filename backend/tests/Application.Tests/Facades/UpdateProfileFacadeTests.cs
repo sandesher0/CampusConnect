@@ -115,6 +115,38 @@ public class UpdateProfileFacadeTests
         user.Interests.ShouldBe(["Existing"]);
     }
 
+    [Fact]
+    public async Task HandleAsync_WhenCompleteOnboardingRequested_SetsCompletionTimestamp()
+    {
+        var accountId = ApplicationTestData.DefaultAccountId;
+        var ct = new CancellationToken();
+        var user = CreateUserEntity();
+        userProfileRepository.GetByAccountIdAsync(accountId, ct).Returns(user);
+
+        var profile = CreateProfile();
+        profile.CompleteOnboarding = true;
+        await sut.HandleAsync(accountId, profile, ct);
+
+        user.OnboardingCompletedAt.ShouldBe(FixedNow);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenCompletionAlreadyRecorded_DoesNotOverwriteTimestamp()
+    {
+        var accountId = ApplicationTestData.DefaultAccountId;
+        var ct = new CancellationToken();
+        var originalCompletion = DateTimeOffset.Parse("2026-01-02T00:00:00Z");
+        var user = CreateUserEntity();
+        user.OnboardingCompletedAt = originalCompletion;
+        userProfileRepository.GetByAccountIdAsync(accountId, ct).Returns(user);
+
+        var profile = CreateProfile();
+        profile.CompleteOnboarding = true;
+        await sut.HandleAsync(accountId, profile, ct);
+
+        user.OnboardingCompletedAt.ShouldBe(originalCompletion);
+    }
+
     private static UpdateProfile CreateProfile() =>
         new()
         {

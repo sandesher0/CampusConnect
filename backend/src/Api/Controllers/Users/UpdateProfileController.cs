@@ -33,7 +33,8 @@ public class UpdateProfileController : ControllerBase
             LastName = request.LastName,
             Major = request.Major,
             Bio = request.Bio,
-            Interests = request.Interests
+            Interests = request.Interests,
+            CompleteOnboarding = request.CompleteOnboarding
         };
 
         await updateProfileFacade.HandleAsync(accountId, profile, cancellationToken);
