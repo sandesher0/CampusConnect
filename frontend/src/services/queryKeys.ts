@@ -39,6 +39,9 @@ export const queryKeys = {
       [...queryKeys.communities.all(), "mine", params ?? {}] as const,
     events: (id: string, params?: { page?: number; pageSize?: number }) =>
       [...queryKeys.communities.all(), "events", id, params ?? {}] as const,
+    postsAll: (id: string) => [...queryKeys.communities.all(), "posts", id] as const,
+    posts: (id: string, params?: { page?: number; pageSize?: number }) =>
+      [...queryKeys.communities.postsAll(id), params ?? {}] as const,
     search: (name: string, params?: { page?: number; pageSize?: number }) =>
       [...queryKeys.communities.all(), "search", name, params ?? {}] as const,
   },

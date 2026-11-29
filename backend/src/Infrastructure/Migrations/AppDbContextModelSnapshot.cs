@@ -261,6 +261,36 @@ namespace Infrastructure.Migrations
                     b.ToTable("CommunityMember");
                 });
 
+            modelBuilder.Entity("SharedKernel.Entities.CommunityPostEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CommunityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorUserId");
+
+                    b.HasIndex("CommunityId", "CreatedAt")
+                        .IsDescending(false, true);
+
+                    b.ToTable("CommunityPost");
+                });
+
             modelBuilder.Entity("SharedKernel.Entities.EventReservationEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -655,6 +685,25 @@ namespace Infrastructure.Migrations
                     b.Navigation("Community");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SharedKernel.Entities.CommunityPostEntity", b =>
+                {
+                    b.HasOne("SharedKernel.Entities.UserEntity", "AuthorUser")
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SharedKernel.Entities.CommunityEntity", "Community")
+                        .WithMany()
+                        .HasForeignKey("CommunityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AuthorUser");
+
+                    b.Navigation("Community");
                 });
 
             modelBuilder.Entity("SharedKernel.Entities.EventReservationEntity", b =>

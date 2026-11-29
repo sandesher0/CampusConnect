@@ -113,14 +113,28 @@ export default function NotificationBell() {
                 {unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => markAllMutation.mutate()}
-              disabled={unreadCount === 0 || markAllMutation.isPending}
-              className="rounded-full px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary-tint disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {markAllMutation.isPending ? "Marking..." : "Mark all read"}
-            </button>
+            <div className="flex items-center gap-1">
+              <Link
+                href="/profile?tab=notifications"
+                onClick={() => setOpen(false)}
+                aria-label="Notification settings"
+                title="Notification settings"
+                className="rounded-full p-1.5 text-muted transition-colors hover:bg-primary-tint hover:text-primary"
+              >
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+                </svg>
+              </Link>
+              <button
+                type="button"
+                onClick={() => markAllMutation.mutate()}
+                disabled={unreadCount === 0 || markAllMutation.isPending}
+                className="rounded-full px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary-tint disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {markAllMutation.isPending ? "Marking..." : "Mark all read"}
+              </button>
+            </div>
           </div>
 
           {error && (

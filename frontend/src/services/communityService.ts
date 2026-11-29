@@ -4,6 +4,7 @@ import type { PagedResult } from "@/types/pagination";
 import type {
   Community,
   CommunityDetailResponse,
+  CommunityPostResponse,
   CommunityType,
   PrivateCommunityInviteResponse,
 } from "@/types/community";
@@ -39,6 +40,20 @@ export const communityService = {
   ): Promise<CommunityDetailResponse> => {
     const res = await apiClient.get<CommunityDetailResponse>(`/community/${id}`, { params });
     return res.data;
+  },
+
+  // GET api/community/{communityId}/posts — returns PagedResult<CommunityPostResponse>
+  getCommunityPosts: async (
+    id: string,
+    params?: { page?: number; pageSize?: number }
+  ): Promise<PagedResult<CommunityPostResponse>> => {
+    const res = await apiClient.get<PagedResult<CommunityPostResponse>>(`/community/${id}/posts`, { params });
+    return res.data;
+  },
+
+  // POST api/community/{communityId}/posts
+  createCommunityPost: async (id: string, content: string): Promise<void> => {
+    await apiClient.post(`/community/${id}/posts`, { content });
   },
 
   // POST api/community/create

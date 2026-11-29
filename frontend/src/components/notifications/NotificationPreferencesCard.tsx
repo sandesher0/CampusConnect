@@ -19,6 +19,35 @@ interface NotificationPreferencesCardProps {
   onToast: (message: string, type: "success" | "error") => void;
 }
 
+const PREFERENCE_GROUPS: { title: string; types: NotificationType[] }[] = [
+  {
+    title: "Community",
+    types: [
+      "CommunityJoinRequested",
+      "CommunityMemberJoined",
+      "CommunityMemberApproved",
+      "CommunityMemberLimitReached",
+    ],
+  },
+  {
+    title: "Events",
+    types: [
+      "NewCommunityEvent",
+      "EventReservationReceived",
+      "EventReservationCancelled",
+      "EventCapacityReached",
+      "EventStartingSoon",
+    ],
+  },
+  {
+    title: "Account",
+    types: ["PasswordChanged"],
+  },
+];
+
+const GRID_COLUMNS =
+  "grid grid-cols-[minmax(0,1fr)_74px] gap-3 sm:grid-cols-[minmax(0,1fr)_110px] sm:gap-4";
+
 export default function NotificationPreferencesCard({ onToast }: NotificationPreferencesCardProps) {
   const queryClient = useQueryClient();
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
@@ -73,13 +102,17 @@ export default function NotificationPreferencesCard({ onToast }: NotificationPre
 
       {preferencesQuery.isPending && (
         <div className="space-y-3">
+          <div className={`${GRID_COLUMNS} border-b border-border-divider pb-2`}>
+            <Skeleton className="h-3 w-28" />
+            <Skeleton className="mx-auto h-3 w-12" />
+          </div>
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="flex items-center justify-between gap-4">
+            <div key={i} className={GRID_COLUMNS}>
               <div className="space-y-2">
                 <Skeleton className="h-3 w-40" />
-                <Skeleton className="h-3 w-64" />
+                <Skeleton className="h-3 w-64 max-w-full" />
               </div>
-              <Skeleton className="h-6 w-11 rounded-full" />
+              <Skeleton className="mx-auto h-6 w-11 rounded-full" />
             </div>
           ))}
         </div>
@@ -94,49 +127,93 @@ export default function NotificationPreferencesCard({ onToast }: NotificationPre
       )}
 
       {preferencesQuery.isSuccess && (
-        <div className="divide-y divide-border-divider">
-          {preferencesQuery.data.map((preference) => {
-            const isEnabled = overrides[preference.type] ?? preference.isEnabled;
-            const canToggle = preference.canDisable && !isBusy;
+        <div className="space-y-5">
+          <div className={`${GRID_COLUMNS} border-b border-border-divider pb-2`}>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted">Notification</span>
+            <span className="text-center text-[10px] font-extrabold uppercase tracking-wider text-muted">In-App</span>
+          </div>
+
+          {PREFERENCE_GROUPS.map((group, groupIndex) => {
+            const groupPreferences = preferencesQuery.data.filter((preference) =>
+              group.types.includes(preference.type)
+            );
+
+            if (groupPreferences.length === 0) return null;
 
             return (
-              <div key={preference.type} className="flex items-center justify-between gap-4 py-3.5">
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-ink">
-                    {NotificationTypeLabels[preference.type]}
-                  </p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                    {NotificationTypeDescriptions[preference.type]}
-                  </p>
-                  {preference.isDefault && (
-                    <span className="mt-1 inline-block text-[10px] font-bold uppercase tracking-wide text-primary">
-                      Default: on
-                    </span>
-                  )}
-                </div>
+              <section key={group.title} className={groupIndex === 0 ? "" : "pt-1"}>
+                <h4 className="mb-2 text-sm font-extrabold uppercase tracking-wider text-ink">
+                  {group.title}
+                </h4>
+                <div className="divide-y divide-border-divider">
+                  {groupPreferences.map((preference) => {
+                    const isEnabled = overrides[preference.type] ?? preference.isEnabled;
+                    const canToggle = preference.canDisable && !isBusy;
+                    const label = NotificationTypeLabels[preference.type];
 
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={isEnabled}
-                  aria-label={`${isEnabled ? "Disable" : "Enable"} ${NotificationTypeLabels[preference.type]} notifications`}
-                  disabled={!canToggle}
-                  onClick={() => handleToggle(preference.type, !isEnabled)}
-                  className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
-                    isEnabled ? "bg-primary" : "bg-border-btn"
-                  }`}
-                >
-                  <span
-                    className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
-                      isEnabled ? "translate-x-6" : "translate-x-1"
-                    }`}
-                  />
-                </button>
-              </div>
+                    return (
+                      <div key={preference.type} className={`${GRID_COLUMNS} items-center py-3.5`}>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-ink">{label}</p>
+                          <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                            {NotificationTypeDescriptions[preference.type]}
+                          </p>
+                          {preference.isDefault && (
+                            <span className="mt-1 inline-block text-[10px] font-bold uppercase tracking-wide text-primary">
+                              Default: on
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex justify-center">
+                          <PreferenceToggle
+                            isEnabled={isEnabled}
+                            canToggle={canToggle}
+                            label={label}
+                            onToggle={(enabled) => handleToggle(preference.type, enabled)}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
             );
           })}
         </div>
       )}
     </Card>
+  );
+}
+
+function PreferenceToggle({
+  isEnabled,
+  canToggle,
+  label,
+  onToggle,
+}: {
+  isEnabled: boolean;
+  canToggle: boolean;
+  label: string;
+  onToggle: (enabled: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isEnabled}
+      aria-label={`${isEnabled ? "Disable" : "Enable"} ${label} notifications`}
+      disabled={!canToggle}
+      onClick={() => onToggle(!isEnabled)}
+      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
+        isEnabled ? "bg-primary" : "bg-border-btn"
+      }`}
+    >
+      <span
+        className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+          isEnabled ? "translate-x-6" : "translate-x-1"
+        }`}
+      />
+    </button>
   );
 }

@@ -360,6 +360,59 @@ Paged endpoints use `PageRequest` query binding (`[FromQuery] PageRequest page`)
   - `403 Forbidden`: `ForbiddenException` (private community, not a member).
   - `404 Not Found`: `CommunityNotFoundException`.
 
+#### `GET api/community/{communityId:guid}/posts`
+- **Controller:** `GetCommunityPostsController`
+- **Auth Required:** Yes (`[Authorize]`)
+- **Route Params:** `communityId` (Guid)
+- **Query Params:** `page` (int, opt), `pageSize` (int, opt)
+- **Visibility Rules:** Only active members may list community announcements; non-members receive `403 Forbidden`. Posts are ordered newest first.
+- **Success Response:** `200 OK`
+  ```json
+  {
+    "items": [
+      {
+        "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "communityId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "author": {
+          "userId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "firstName": "Alice",
+          "lastName": "Smith",
+          "profileImageUrl": null
+        },
+        "content": "Welcome to the new semester!",
+        "createdAt": "2026-11-29T10:00:00+00:00"
+      }
+    ],
+    "totalCount": 1,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+  ```
+- **Error Responses:**
+  - `400 Bad Request`: Invalid GUID.
+  - `401 Unauthorized`
+  - `403 Forbidden`: `ForbiddenException` (not an active member).
+  - `404 Not Found`: `CommunityNotFoundException` or `AccountNotFoundException`.
+
+#### `POST api/community/{communityId:guid}/posts`
+- **Controller:** `CreateCommunityPostController`
+- **Auth Required:** Yes (`[Authorize]`)
+- **Route Params:** `communityId` (Guid)
+- **Request Body:** `CreateCommunityPostRequest` (JSON)
+  ```json
+  { "content": "Welcome to the new semester!" }
+  ```
+- **Validation Rules (`CreateCommunityPostRequestValidator`):**
+  - `Content`: Not empty, max 2000 chars (`"Content is required"`, `"Content must not exceed 2000 characters"`).
+- **Posting Rules:** Only active members with `MemberType.ClubOfficer` may post. Community creators are seeded as `ClubOfficer`. Content is trimmed before storage.
+- **Success Response:** `204 No Content` (empty body).
+- **Error Responses:**
+  - `400 Bad Request`: Validation failure or invalid GUID.
+  - `401 Unauthorized`
+  - `403 Forbidden`: `ForbiddenException` (not a member, or not a club officer).
+  - `404 Not Found`: `CommunityNotFoundException` or `AccountNotFoundException`.
+
 #### `POST api/community/create`
 - **Controller:** `CreateCommunityController`
 - **Auth Required:** Yes (`[Authorize]`)

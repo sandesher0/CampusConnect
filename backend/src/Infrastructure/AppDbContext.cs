@@ -19,6 +19,7 @@ public class AppDbContext : DbContext
     public DbSet<CommunityEntity> Community => Set<CommunityEntity>();
     public DbSet<CommunityMemberEntity> CommunityMember => Set<CommunityMemberEntity>();
     public DbSet<CommunityInviteEntity> CommunityInvite => Set<CommunityInviteEntity>();
+    public DbSet<CommunityPostEntity> CommunityPost => Set<CommunityPostEntity>();
     public DbSet<EventEntity> Event => Set<EventEntity>();
     public DbSet<EventReservationEntity> EventReservation => Set<EventReservationEntity>();
     public DbSet<PlanEntity> Plans => Set<PlanEntity>();
@@ -96,6 +97,25 @@ public class AppDbContext : DbContext
             entity.HasOne(invite => invite.UsedByMember)
                 .WithMany()
                 .HasForeignKey(invite => invite.UsedByMemberId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<CommunityPostEntity>(entity =>
+        {
+            entity.Property(post => post.Content)
+                .HasMaxLength(CommunityPostConstants.ContentMaxLength);
+
+            entity.HasIndex(post => new { post.CommunityId, post.CreatedAt })
+                .IsDescending(false, true);
+
+            entity.HasOne(post => post.Community)
+                .WithMany()
+                .HasForeignKey(post => post.CommunityId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(post => post.AuthorUser)
+                .WithMany()
+                .HasForeignKey(post => post.AuthorUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
