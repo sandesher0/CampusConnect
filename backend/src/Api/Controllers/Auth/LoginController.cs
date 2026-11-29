@@ -12,18 +12,14 @@ namespace API.Controllers.Auth;
 [Route("api/auth")]
 public class LoginController : ControllerBase
 {
-    private readonly IAccountLoginFacade loginFacade;
-
-    public LoginController(IAccountLoginFacade loginFacade)
-    {
-        this.loginFacade = loginFacade;
-    }
-
     [HttpPost("login")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> Login(LoginRequest loginRequest, CancellationToken cancellationToken)
+    public async Task<IActionResult> Login(
+        [FromServices] IAccountLoginFacade loginFacade,
+        LoginRequest loginRequest,
+        CancellationToken cancellationToken)
     {
         var nowUtc = DateTimeOffset.UtcNow;
         var login = new Login

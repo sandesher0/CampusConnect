@@ -3,9 +3,10 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { changePasswordSchema, type ChangePasswordValues } from "@/validations/auth";
+import { updateProfileSchema, type UpdateProfileValues } from "@/validations/profile";
 import { useAuthStore } from "@/stores/authStore";
 import { authService } from "@/services/authService";
 import { userService } from "@/services/userService";
@@ -15,6 +16,7 @@ import Button from "@/components/common/Button";
 import Avatar from "@/components/common/Avatar";
 import Field from "@/components/common/Field";
 import Input from "@/components/common/Input";
+import Textarea from "@/components/common/Textarea";
 import Toast from "@/components/common/Toast";
 import PageHeader from "@/components/common/PageHeader";
 import EmptyState from "@/components/common/EmptyState";
@@ -25,7 +27,8 @@ import { useRouter } from "next/navigation";
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, logout } = useAuthStore();
+  const queryClient = useQueryClient();
+  const { user, logout, setUser } = useAuthStore();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
@@ -48,6 +51,50 @@ export default function ProfilePage() {
     defaultValues: {
       oldPassword: "",
       newPassword: "",
+    },
+  });
+
+  const {
+    register: registerProfile,
+    handleSubmit: handleProfileSubmit,
+    reset: resetProfile,
+    setError: setProfileFieldError,
+    formState: { errors: profileErrors },
+  } = useForm<UpdateProfileValues>({
+    resolver: zodResolver(updateProfileSchema),
+    values: {
+      firstName: user?.user.firstName ?? "",
+      lastName: user?.user.lastName ?? "",
+      major: user?.user.major ?? "",
+      bio: user?.user.bio ?? "",
+    },
+  });
+
+  const updateProfileMutation = useMutation({
+    mutationFn: (values: UpdateProfileValues) =>
+      userService.updateProfile({
+        firstName: values.firstName.trim(),
+        lastName: values.lastName.trim(),
+        major: values.major?.trim() || null,
+        bio: values.bio?.trim() || null,
+      }),
+    onSuccess: async () => {
+      const updated = await userService.getCurrentUser();
+      setUser(updated);
+      resetProfile({
+        firstName: updated.user.firstName,
+        lastName: updated.user.lastName,
+        major: updated.user.major ?? "",
+        bio: updated.user.bio ?? "",
+      });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
+      setToast({ message: "Profile updated successfully!", type: "success" });
+    },
+    onError: (err) => {
+      const hasFieldErrors = handleServerValidationErrors(err, setProfileFieldError);
+      if (!hasFieldErrors) {
+        setToast({ message: getApiErrorMessage(err, "Failed to update profile."), type: "error" });
+      }
     },
   });
 
@@ -147,6 +194,74 @@ export default function ProfilePage() {
         >
           {isLoggingOut ? "Signing out..." : "Log out"}
         </Button>
+      </Card>
+
+      {/* Edit Profile Card */}
+      <Card className="p-6 sm:p-8 space-y-5" hoverEffect={false}>
+        <div className="border-b border-border-divider pb-3">
+          <h3 className="text-lg font-[800] text-ink">Edit Profile</h3>
+          <p className="mt-1 text-xs text-muted font-medium leading-relaxed">
+            Share your major and a short bio so classmates can get to know you.
+          </p>
+        </div>
+
+        <form
+          onSubmit={handleProfileSubmit((values) => updateProfileMutation.mutate(values))}
+          className="space-y-4"
+          noValidate
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field id="firstName" label="First Name" required error={profileErrors.firstName?.message}>
+              <Input
+                id="firstName"
+                autoComplete="given-name"
+                placeholder="First name"
+                hasError={Boolean(profileErrors.firstName)}
+                {...registerProfile("firstName")}
+              />
+            </Field>
+
+            <Field id="lastName" label="Last Name" required error={profileErrors.lastName?.message}>
+              <Input
+                id="lastName"
+                autoComplete="family-name"
+                placeholder="Last name"
+                hasError={Boolean(profileErrors.lastName)}
+                {...registerProfile("lastName")}
+              />
+            </Field>
+          </div>
+
+          <Field id="major" label="Major" error={profileErrors.major?.message}>
+            <Input
+              id="major"
+              placeholder="e.g. Computer Science"
+              hasError={Boolean(profileErrors.major)}
+              {...registerProfile("major")}
+            />
+          </Field>
+
+          <Field id="bio" label="Bio" error={profileErrors.bio?.message}>
+            <Textarea
+              id="bio"
+              rows={4}
+              placeholder="A short introduction about yourself, your interests, and what you're looking for."
+              hasError={Boolean(profileErrors.bio)}
+              {...registerProfile("bio")}
+            />
+          </Field>
+
+          <div className="flex justify-end pt-2">
+            <Button
+              type="submit"
+              variant="primary"
+              loading={updateProfileMutation.isPending}
+              disabled={updateProfileMutation.isPending}
+            >
+              {updateProfileMutation.isPending ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
+        </form>
       </Card>
 
       {/* Plan Limits Card */}

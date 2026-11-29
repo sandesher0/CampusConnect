@@ -1,7 +1,7 @@
 # CampusConnect API Contract Specification
 
 **Version:** 1.0.0  
-**Last Updated:** 2026-10-19  
+**Last Updated:** 2026-11-29  
 **Source of Truth:** `backend/src/Api/` and `backend/src/SharedKernel/` (.NET 10 Web API)  
 **Ref:** `workflow.md §0 AI Development Guidelines | Feature: API Layer Contract`
 
@@ -193,12 +193,45 @@ Paged endpoints use `PageRequest` query binding (`[FromQuery] PageRequest page`)
       "firstName": "John",
       "lastName": "Doe",
       "phoneNumber": null,
-      "profileImageUrl": null
+      "profileImageUrl": null,
+      "major": "Computer Science",
+      "bio": "Campus event enthusiast.",
+      "interests": ["Robotics", "AI"]
     }
   }
   ```
 - **Error Responses:**
   - `401 Unauthorized`: Missing `sub` or unauthorized.
+  - `404 Not Found`: `AccountNotFoundException`.
+
+#### `PUT api/user/profile`
+- **Controller:** `UpdateProfileController`
+- **Auth Required:** Yes (`[Authorize]`, checks JWT `sub`)
+- **Request Body:** `UpdateProfileRequest` (JSON)
+  ```json
+  {
+    "firstName": "John",
+    "lastName": "Doe",
+    "major": "Computer Science",
+    "bio": "Campus event enthusiast.",
+    "interests": ["Robotics", "AI"]
+  }
+  ```
+- **Validation Rules (`UpdateProfileRequestValidator`):**
+  - `FirstName`: Not empty, min 2, max 50 chars.
+  - `LastName`: Not empty, min 2, max 50 chars.
+  - `Major`: Optional, max 100 chars.
+  - `Bio`: Optional, max 1000 chars.
+  - `Interests`: Optional, max 10 items; each item not empty and max 50 chars.
+- **Behavior:**
+  - Names, `Major`, and `Bio` are trimmed. Blank optional values are stored as `null`.
+  - Interests are trimmed, empty values removed, and duplicates (case-insensitive) collapsed.
+  - Omitting `interests` (`null`) leaves the existing interests unchanged; sending `[]` clears them.
+  - `Interests` is persisted as PostgreSQL `jsonb` (`text[]`-shaped JSON array).
+- **Success Response:** `204 No Content`
+- **Error Responses:**
+  - `400 Bad Request`: Validation failure.
+  - `401 Unauthorized`: Missing/invalid JWT.
   - `404 Not Found`: `AccountNotFoundException`.
 
 ---

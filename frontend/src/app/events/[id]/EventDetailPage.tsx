@@ -149,7 +149,7 @@ function EventDetailContent() {
   const now = new Date();
   const isHappeningNow =
     new Date(event.eventDate) <= now && new Date(event.eventEndDate) >= now;
-  const remainingSeats = Math.max(event.capacity - event.reservedCount, 0);
+  const remainingSeats = Math.max(Number(event.capacity) - Number(event.reservedCount), 0);
   const isFull = remainingSeats === 0;
   const isCommunityMember = event.currentUserIsCommunityMember;
   const hasPendingCommunityJoin = event.currentUserHasPendingCommunityJoinRequest;

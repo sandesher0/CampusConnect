@@ -41,7 +41,10 @@ public class GetCurrentUserFacade : IGetCurrentUserFacade
                 FirstName = accountInfo.User.FirstName,
                 LastName = accountInfo.User.LastName,
                 PhoneNumber = accountInfo.User.PhoneNumber,
-                ProfileImageUrl = accountInfo.User.ProfileImageUrl
+                ProfileImageUrl = accountInfo.User.ProfileImageUrl,
+                Major = accountInfo.User.Major,
+                Bio = accountInfo.User.Bio,
+                Interests = accountInfo.User.Interests
             }
         };
     }

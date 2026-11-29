@@ -90,6 +90,14 @@ builder.Services.AddScoped<
     GetCurrentUserFacade>();
 
 builder.Services.AddScoped<
+    IUserProfileRepository,
+    UserProfileRepository>();
+
+builder.Services.AddScoped<
+    IUpdateProfileFacade,
+    UpdateProfileFacade>();
+
+builder.Services.AddScoped<
     IGetUserIdByAccountIdFacade,
     GetUserIdByAccountIdFacade>();
 

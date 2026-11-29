@@ -15,6 +15,10 @@ public class UserEntity
     public string? PhoneNumber { get; set; }
     public string? ProfileImageUrl { get; set; }
 
+    public string? Major { get; set; }
+    public string? Bio { get; set; }
+    public string[] Interests { get; set; } = [];
+
     public required DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }

@@ -13,24 +13,17 @@ namespace Api.Controllers.Communities;
 [Route("api/community")]
 public class CreateCommunityController : ControllerBase
 {
-    private readonly ICreateCommunityFacade createCommunityFacade;
-    private readonly IGetUserIdByAccountIdFacade getUserIdByAccountIdFacade;
-
-    public CreateCommunityController(
-        ICreateCommunityFacade createCommunityFacade,
-        IGetUserIdByAccountIdFacade getUserIdByAccountIdFacade)
-    {
-        this.createCommunityFacade = createCommunityFacade;
-        this.getUserIdByAccountIdFacade = getUserIdByAccountIdFacade;
-    }
-
     [Authorize]
     [HttpPost("create")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult> HandleAsync(CreateCommunityRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult> HandleAsync(
+        [FromServices] ICreateCommunityFacade createCommunityFacade,
+        [FromServices] IGetUserIdByAccountIdFacade getUserIdByAccountIdFacade,
+        CreateCommunityRequest request,
+        CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(User.FindFirst("sub")?.Value, out var accountId))
         {

@@ -14,6 +14,7 @@ public static class UserDomainToEntity
             FirstName = domain.FirstName,
             LastName = domain.LastName,
             PhoneNumber = domain.PhoneNumber,
+            Interests = [],
             CreatedAt = DateTimeOffset.UtcNow,
         };
     }

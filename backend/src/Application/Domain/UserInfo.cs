@@ -12,4 +12,8 @@ public class UserInfo
 
     public string? PhoneNumber { get; set; }
     public string? ProfileImageUrl { get; set; }
+
+    public string? Major { get; set; }
+    public string? Bio { get; set; }
+    public string[] Interests { get; set; } = [];
 }
