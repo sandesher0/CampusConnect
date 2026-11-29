@@ -6,5 +6,8 @@ namespace Modules.Events.Ports;
 
 public interface IGetAllPublicEventFacade
 {
-    Task<PagedResult<EventSummaryResponse>> HandleAsync(PageRequest page, CancellationToken cancellationToken);
+    Task<PagedResult<EventSummaryResponse>> HandleAsync(
+        PageRequest page,
+        GetAllPublicEventFilter filter,
+        CancellationToken cancellationToken);
 }

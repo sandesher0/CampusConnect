@@ -11,19 +11,14 @@ namespace Api.Controllers.Users;
 [Route("api/user")]
 public class GetUserLimitsController : ControllerBase
 {
-    private readonly IGetUserLimitsUseCase getUserLimitsUseCase;
-
-    public GetUserLimitsController(IGetUserLimitsUseCase getUserLimitsUseCase)
-    {
-        this.getUserLimitsUseCase = getUserLimitsUseCase;
-    }
-
     [Authorize]
     [HttpGet("limits")]
     [ProducesResponseType(typeof(UserLimitsResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<UserLimitsResponse>> HandleAsync(CancellationToken cancellationToken)
+    public async Task<ActionResult<UserLimitsResponse>> HandleAsync(
+        [FromServices] IGetUserLimitsUseCase getUserLimitsUseCase,
+        CancellationToken cancellationToken)
     {
         var sub = User.FindFirst("sub")?.Value;
         if (sub is null || !Guid.TryParse(sub, out var accountId))

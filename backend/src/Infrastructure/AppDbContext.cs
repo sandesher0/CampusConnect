@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Modules.Events.Domain;
 using Modules.Users.Domain;
 using SharedKernel.Constants;
@@ -17,6 +19,7 @@ public class AppDbContext : DbContext
     public DbSet<CommunityEntity> Community => Set<CommunityEntity>();
     public DbSet<CommunityMemberEntity> CommunityMember => Set<CommunityMemberEntity>();
     public DbSet<CommunityInviteEntity> CommunityInvite => Set<CommunityInviteEntity>();
+    public DbSet<CommunityPostEntity> CommunityPost => Set<CommunityPostEntity>();
     public DbSet<EventEntity> Event => Set<EventEntity>();
     public DbSet<EventReservationEntity> EventReservation => Set<EventReservationEntity>();
     public DbSet<PlanEntity> Plans => Set<PlanEntity>();
@@ -30,6 +33,27 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(builder);
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        builder.Entity<UserEntity>(entity =>
+        {
+            entity.Property(user => user.Major)
+                .HasMaxLength(100);
+            entity.Property(user => user.Bio)
+                .HasMaxLength(1000);
+            entity.Property(user => user.Interests)
+                .HasColumnType("jsonb")
+                .HasDefaultValueSql("'[]'::jsonb")
+                .HasConversion(
+                    interests => SerializeInterests(interests),
+                    json => DeserializeInterests(json),
+                    new ValueComparer<string[]>(
+                        (left, right) => (left ?? Array.Empty<string>())
+                            .SequenceEqual(right ?? Array.Empty<string>()),
+                        interests => (interests ?? Array.Empty<string>())
+                            .Aggregate(0, (hash, value) => HashCode.Combine(hash, value.GetHashCode())),
+                        interests => (interests ?? Array.Empty<string>()).ToArray()));
+        });
+
         builder.Entity<AccountEntity>()
             .HasIndex(account => account.Username)
             .IsUnique();
@@ -73,6 +97,25 @@ public class AppDbContext : DbContext
             entity.HasOne(invite => invite.UsedByMember)
                 .WithMany()
                 .HasForeignKey(invite => invite.UsedByMemberId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<CommunityPostEntity>(entity =>
+        {
+            entity.Property(post => post.Content)
+                .HasMaxLength(CommunityPostConstants.ContentMaxLength);
+
+            entity.HasIndex(post => new { post.CommunityId, post.CreatedAt })
+                .IsDescending(false, true);
+
+            entity.HasOne(post => post.Community)
+                .WithMany()
+                .HasForeignKey(post => post.CommunityId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(post => post.AuthorUser)
+                .WithMany()
+                .HasForeignKey(post => post.AuthorUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -164,4 +207,14 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }
+
+    private static readonly JsonSerializerOptions ProfileJsonOptions = new(JsonSerializerDefaults.Web);
+
+    private static string SerializeInterests(string[]? interests) =>
+        JsonSerializer.Serialize(interests ?? Array.Empty<string>(), ProfileJsonOptions);
+
+    private static string[] DeserializeInterests(string? json) =>
+        string.IsNullOrWhiteSpace(json)
+            ? Array.Empty<string>()
+            : JsonSerializer.Deserialize<string[]>(json, ProfileJsonOptions) ?? Array.Empty<string>();
 }

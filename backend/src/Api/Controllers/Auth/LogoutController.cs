@@ -9,16 +9,11 @@ namespace Api.Controllers.Auth;
 [Route("api/auth")]
 public class LogoutController : ControllerBase
 {
-    private readonly IAccountRepository accountRepository;
-
-    public LogoutController(IAccountRepository accountRepository)
-    {
-        this.accountRepository = accountRepository;
-    }
-
     [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> HandleAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> HandleAsync(
+        [FromServices] IAccountRepository accountRepository,
+        CancellationToken cancellationToken)
     {
         var refreshToken = Request.Cookies["refreshToken"];
         if (!string.IsNullOrWhiteSpace(refreshToken))

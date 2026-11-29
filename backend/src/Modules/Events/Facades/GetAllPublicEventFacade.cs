@@ -21,9 +21,12 @@ public class GetAllPublicEventFacade : IGetAllPublicEventFacade
         this.logger = logger;
     }
 
-    public async Task<PagedResult<EventSummaryResponse>> HandleAsync(PageRequest page, CancellationToken cancellationToken)
+    public async Task<PagedResult<EventSummaryResponse>> HandleAsync(
+        PageRequest page,
+        GetAllPublicEventFilter filter,
+        CancellationToken cancellationToken)
     {
-        var pagedEvents = await eventRepository.GetAllPublicEventAsync(page, cancellationToken);
+        var pagedEvents = await eventRepository.GetAllPublicEventAsync(page, filter, cancellationToken);
 
         return pagedEvents.Map(EventDomainToSummaryResponse.ToResponse);
     }

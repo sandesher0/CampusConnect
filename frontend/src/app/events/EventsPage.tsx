@@ -2,7 +2,8 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useMemo } from "react";
 import { eventService } from "@/services/eventService";
 import { queryKeys } from "@/services/queryKeys";
 import { usePaginatedQuery } from "@/hooks/usePaginatedQuery";
@@ -15,7 +16,10 @@ import EmptyState from "@/components/common/EmptyState";
 import ErrorState from "@/components/common/ErrorState";
 import Pagination from "@/components/common/Pagination";
 import Button from "@/components/common/Button";
-import type { EventSummaryResponse } from "@/types/event";
+import Input from "@/components/common/Input";
+import Select from "@/components/common/Select";
+import { eventFiltersSchema, type EventFiltersValues } from "@/validations/event";
+import { EVENT_CATEGORIES, type EventSummaryResponse } from "@/types/event";
 import { PAGE_SIZE } from "@/types/pagination";
 
 export default function EventsPage() {
@@ -38,6 +42,54 @@ export default function EventsPage() {
 }
 
 function EventsPageContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const parsedFilters = eventFiltersSchema.safeParse({
+    category: searchParams.get("category") ?? "",
+    fromDate: searchParams.get("fromDate") ?? "",
+    toDate: searchParams.get("toDate") ?? "",
+  });
+
+  const filters: EventFiltersValues = parsedFilters.success
+    ? parsedFilters.data
+    : { category: "", fromDate: "", toDate: "" };
+
+  const apiFilters = useMemo(
+    () => ({
+      category: filters.category || undefined,
+      fromDate: filters.fromDate || undefined,
+      toDate: filters.toDate || undefined,
+    }),
+    [filters.category, filters.fromDate, filters.toDate]
+  );
+
+  const updateFilters = (next: Partial<EventFiltersValues>) => {
+    const params = new URLSearchParams(searchParams.toString());
+    const values = { ...filters, ...next };
+
+    if (values.category) params.set("category", values.category);
+    else params.delete("category");
+
+    if (values.fromDate) params.set("fromDate", values.fromDate);
+    else params.delete("fromDate");
+
+    if (values.toDate) params.set("toDate", values.toDate);
+    else params.delete("toDate");
+
+    params.delete("page");
+    const query = params.toString();
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+
+  const clearFilters = () =>
+    updateFilters({ category: "", fromDate: "", toDate: "" });
+
+  const hasActiveFilters = Boolean(
+    filters.category || filters.fromDate || filters.toDate
+  );
+
   const {
     items: events,
     totalPages,
@@ -48,8 +100,8 @@ function EventsPageContent() {
     error,
     refetch,
   } = usePaginatedQuery<EventSummaryResponse>({
-    queryKeyPrefix: queryKeys.events.all(),
-    queryFn: eventService.getEvents,
+    queryKeyPrefix: queryKeys.events.list(apiFilters),
+    queryFn: (params) => eventService.getEvents({ ...apiFilters, ...params }),
     defaultPageSize: PAGE_SIZE,
   });
 
@@ -78,6 +130,71 @@ function EventsPageContent() {
           </Button>
         }
       />
+
+      <Card className="mb-8 p-5 sm:p-6" hoverEffect={false}>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-[800] text-ink">Filter Events</h2>
+            <p className="mt-1 text-xs font-medium text-muted">
+              Narrow events by category or date range.
+            </p>
+          </div>
+          {hasActiveFilters && (
+            <Button variant="ghost" size="sm" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <label className="block">
+            <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted">
+              Category
+            </span>
+            <Select
+              value={filters.category}
+              onChange={(event) =>
+                updateFilters({
+                  category: event.target.value as NonNullable<
+                    EventFiltersValues["category"]
+                  >,
+                })
+              }
+            >
+              <option value="">All categories</option>
+              {EVENT_CATEGORIES.map((category) => (
+                <option key={category.value} value={category.value}>
+                  {category.label}
+                </option>
+              ))}
+            </Select>
+          </label>
+
+          <label className="block">
+            <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted">
+              From date
+            </span>
+            <Input
+              type="date"
+              value={filters.fromDate}
+              max={filters.toDate || undefined}
+              onChange={(event) => updateFilters({ fromDate: event.target.value })}
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-muted">
+              To date
+            </span>
+            <Input
+              type="date"
+              value={filters.toDate}
+              min={filters.fromDate || undefined}
+              onChange={(event) => updateFilters({ toDate: event.target.value })}
+            />
+          </label>
+        </div>
+      </Card>
 
       {/* Loading Skeleton Grid */}
       {status === "pending" && (
@@ -110,12 +227,22 @@ function EventsPageContent() {
       {/* Empty State */}
       {status === "success" && events.length === 0 && (
         <EmptyState
-          title="No upcoming events found"
-          description="There are currently no upcoming events posted on campus. Be the first to create one for your community!"
+          title={hasActiveFilters ? "No events match your filters" : "No upcoming events found"}
+          description={
+            hasActiveFilters
+              ? "Try a different category or date range to find more campus events."
+              : "There are currently no upcoming events posted on campus. Be the first to create one for your community!"
+          }
           action={
-            <Button href="/events/create" variant="primary">
-              Create an Event
-            </Button>
+            hasActiveFilters ? (
+              <Button variant="outline" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            ) : (
+              <Button href="/events/create" variant="primary">
+                Create an Event
+              </Button>
+            )
           }
         />
       )}

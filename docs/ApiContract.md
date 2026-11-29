@@ -1,7 +1,7 @@
 # CampusConnect API Contract Specification
 
 **Version:** 1.0.0  
-**Last Updated:** 2026-10-19  
+**Last Updated:** 2026-11-29  
 **Source of Truth:** `backend/src/Api/` and `backend/src/SharedKernel/` (.NET 10 Web API)  
 **Ref:** `workflow.md §0 AI Development Guidelines | Feature: API Layer Contract`
 
@@ -193,12 +193,48 @@ Paged endpoints use `PageRequest` query binding (`[FromQuery] PageRequest page`)
       "firstName": "John",
       "lastName": "Doe",
       "phoneNumber": null,
-      "profileImageUrl": null
+      "profileImageUrl": null,
+      "major": "Computer Science",
+      "bio": "Campus event enthusiast.",
+      "interests": ["Robotics", "AI"],
+      "onboardingCompletedAt": "2026-11-29T12:00:00Z"
     }
   }
   ```
 - **Error Responses:**
   - `401 Unauthorized`: Missing `sub` or unauthorized.
+  - `404 Not Found`: `AccountNotFoundException`.
+
+#### `PUT api/user/profile`
+- **Controller:** `UpdateProfileController`
+- **Auth Required:** Yes (`[Authorize]`, checks JWT `sub`)
+- **Request Body:** `UpdateProfileRequest` (JSON)
+  ```json
+  {
+    "firstName": "John",
+    "lastName": "Doe",
+    "major": "Computer Science",
+    "bio": "Campus event enthusiast.",
+    "interests": ["Robotics", "AI"],
+    "completeOnboarding": true
+  }
+  ```
+- **Validation Rules (`UpdateProfileRequestValidator`):**
+  - `FirstName`: Not empty, min 2, max 50 chars.
+  - `LastName`: Not empty, min 2, max 50 chars.
+  - `Major`: Optional, max 100 chars.
+  - `Bio`: Optional, max 1000 chars.
+  - `Interests`: Optional, max 10 items; each item not empty and max 50 chars.
+- **Behavior:**
+  - Names, `Major`, and `Bio` are trimmed. Blank optional values are stored as `null`.
+  - Interests are trimmed, empty values removed, and duplicates (case-insensitive) collapsed.
+  - Omitting `interests` (`null`) leaves the existing interests unchanged; sending `[]` clears them.
+  - `Interests` is persisted as PostgreSQL `jsonb` (`text[]`-shaped JSON array).
+  - `completeOnboarding: true` sets `User.OnboardingCompletedAt` once if it is still null; normal profile edits should omit it.
+- **Success Response:** `204 No Content`
+- **Error Responses:**
+  - `400 Bad Request`: Validation failure.
+  - `401 Unauthorized`: Missing/invalid JWT.
   - `404 Not Found`: `AccountNotFoundException`.
 
 ---
@@ -327,6 +363,59 @@ Paged endpoints use `PageRequest` query binding (`[FromQuery] PageRequest page`)
   - `403 Forbidden`: `ForbiddenException` (private community, not a member).
   - `404 Not Found`: `CommunityNotFoundException`.
 
+#### `GET api/community/{communityId:guid}/posts`
+- **Controller:** `GetCommunityPostsController`
+- **Auth Required:** Yes (`[Authorize]`)
+- **Route Params:** `communityId` (Guid)
+- **Query Params:** `page` (int, opt), `pageSize` (int, opt)
+- **Visibility Rules:** Only active members may list community announcements; non-members receive `403 Forbidden`. Posts are ordered newest first.
+- **Success Response:** `200 OK`
+  ```json
+  {
+    "items": [
+      {
+        "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "communityId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "author": {
+          "userId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+          "firstName": "Alice",
+          "lastName": "Smith",
+          "profileImageUrl": null
+        },
+        "content": "Welcome to the new semester!",
+        "createdAt": "2026-11-29T10:00:00+00:00"
+      }
+    ],
+    "totalCount": 1,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+  ```
+- **Error Responses:**
+  - `400 Bad Request`: Invalid GUID.
+  - `401 Unauthorized`
+  - `403 Forbidden`: `ForbiddenException` (not an active member).
+  - `404 Not Found`: `CommunityNotFoundException` or `AccountNotFoundException`.
+
+#### `POST api/community/{communityId:guid}/posts`
+- **Controller:** `CreateCommunityPostController`
+- **Auth Required:** Yes (`[Authorize]`)
+- **Route Params:** `communityId` (Guid)
+- **Request Body:** `CreateCommunityPostRequest` (JSON)
+  ```json
+  { "content": "Welcome to the new semester!" }
+  ```
+- **Validation Rules (`CreateCommunityPostRequestValidator`):**
+  - `Content`: Not empty, max 2000 chars (`"Content is required"`, `"Content must not exceed 2000 characters"`).
+- **Posting Rules:** Only active members with `MemberType.ClubOfficer` may post. Community creators are seeded as `ClubOfficer`. Content is trimmed before storage.
+- **Success Response:** `204 No Content` (empty body).
+- **Error Responses:**
+  - `400 Bad Request`: Validation failure or invalid GUID.
+  - `401 Unauthorized`
+  - `403 Forbidden`: `ForbiddenException` (not a member, or not a club officer).
+  - `404 Not Found`: `CommunityNotFoundException` or `AccountNotFoundException`.
+
 #### `POST api/community/create`
 - **Controller:** `CreateCommunityController`
 - **Auth Required:** Yes (`[Authorize]`)
@@ -358,7 +447,8 @@ Paged endpoints use `PageRequest` query binding (`[FromQuery] PageRequest page`)
 #### `GET api/event/all`
 - **Controller:** `GetAllPublicEventController`
 - **Auth Required:** Yes (`[Authorize]`)
-- **Query Params:** `page` (int, opt), `pageSize` (int, opt)
+- **Query Params:** `page` (int, opt), `pageSize` (int, opt), `category` (`EventCategory`, opt), `fromDate` (ISO 8601 `DateTimeOffset`, opt), `toDate` (ISO 8601 `DateTimeOffset`, opt)
+- **Filtering:** `category` matches the event's category exactly. `fromDate` and `toDate` filter by event start date using inclusive bounds (`eventDate >= fromDate` and `eventDate <= toDate`). Both dates must be valid and `fromDate` must be earlier than or equal to `toDate`. Date-only UI values are sent as UTC day boundaries.
 - **Success Response:** `200 OK`
   ```json
   {
@@ -380,6 +470,7 @@ Paged endpoints use `PageRequest` query binding (`[FromQuery] PageRequest page`)
   }
   ```
 - **Error Responses:**
+  - `400 Bad Request`: invalid pagination, category, or date range
   - `401 Unauthorized`
 
 #### `GET api/event/{eventId:guid}`

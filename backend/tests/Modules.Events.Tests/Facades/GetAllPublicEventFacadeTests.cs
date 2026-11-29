@@ -26,12 +26,13 @@ public class GetAllPublicEventFacadeTests
     public async Task HandleAsync_PassesPageRequest_ReturnsMappedEventSummaryResponses()
     {
         var page = new PageRequest { Page = 1, PageSize = 10 };
+        var filter = new GetAllPublicEventFilter(null, null, null);
         var ct = new CancellationToken();
         var domainEvent = EventTestData.CreateEvent();
         var pagedDomain = new PagedResult<Event>(new List<Event> { domainEvent }, 1, 1, 10);
-        eventRepository.GetAllPublicEventAsync(page, ct).Returns(pagedDomain);
+        eventRepository.GetAllPublicEventAsync(page, filter, ct).Returns(pagedDomain);
 
-        var result = await sut.HandleAsync(page, ct);
+        var result = await sut.HandleAsync(page, filter, ct);
 
         result.totalCount.ShouldBe(1);
         result.page.ShouldBe(1);
@@ -40,6 +41,23 @@ public class GetAllPublicEventFacadeTests
         result.Items[0].Id.ShouldBe(domainEvent.Id);
         result.Items[0].Title.ShouldBe(domainEvent.Title);
         result.Items[0].Location.ShouldBe(domainEvent.Location);
-        await eventRepository.Received(1).GetAllPublicEventAsync(page, ct);
+        await eventRepository.Received(1).GetAllPublicEventAsync(page, filter, ct);
+    }
+
+    [Fact]
+    public async Task HandleAsync_PassesCategoryAndDateFilterToRepository()
+    {
+        var page = new PageRequest { Page = 2, PageSize = 5 };
+        var filter = new GetAllPublicEventFilter(
+            EventCategory.Academic,
+            new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 11, 30, 23, 59, 59, TimeSpan.Zero));
+        var ct = new CancellationToken();
+        var pagedDomain = new PagedResult<Event>(new List<Event>(), 0, 2, 5);
+        eventRepository.GetAllPublicEventAsync(page, filter, ct).Returns(pagedDomain);
+
+        await sut.HandleAsync(page, filter, ct);
+
+        await eventRepository.Received(1).GetAllPublicEventAsync(page, filter, ct);
     }
 }

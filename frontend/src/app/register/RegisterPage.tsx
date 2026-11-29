@@ -14,6 +14,7 @@ import Button from "@/components/common/Button";
 import Field from "@/components/common/Field";
 import Input from "@/components/common/Input";
 import { getApiErrorMessage } from "@/lib/apiError";
+import { needsOnboarding } from "@/lib/onboarding";
 import { handleServerValidationErrors } from "@/utils/formErrors";
 
 export default function RegisterPage() {
@@ -67,7 +68,7 @@ export default function RegisterPage() {
         phoneNumber: data.phoneNumber ? data.phoneNumber : null,
       });
       storeLogin(user);
-      router.push("/");
+      router.push(needsOnboarding(user) ? "/onboarding" : "/");
     } catch (err) {
       const hasFieldErrors = handleServerValidationErrors(err, setFieldError);
       if (!hasFieldErrors) {

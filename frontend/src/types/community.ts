@@ -36,6 +36,9 @@ export interface CommunityDetailResponse {
   communityMembers: PagedResult<CommunityMemberResponse>;
 }
 
+export type CommunityPostAuthorResponse = components["schemas"]["CommunityPostAuthorResponse"];
+export type CommunityPostResponse = components["schemas"]["CommunityPostResponse"];
+
 export type CreateCommunityRequest = components["schemas"]["CreateCommunityRequest"];
 
 export interface PrivateCommunityInviteResponse {

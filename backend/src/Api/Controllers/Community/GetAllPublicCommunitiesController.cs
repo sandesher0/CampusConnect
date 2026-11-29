@@ -11,19 +11,12 @@ namespace Api.Controllers.Communities;
 [Route("api/communities")]
 public class GetAllPublicCommunitiesController : ControllerBase
 {
-    private readonly IGetAllPublicCommunitiesFacade getAllPublicCommunitiesFacade;
-
-    public GetAllPublicCommunitiesController(
-        IGetAllPublicCommunitiesFacade getAllPublicCommunitiesFacade)
-    {
-        this.getAllPublicCommunitiesFacade = getAllPublicCommunitiesFacade;
-    }
-
     [Authorize]
     [HttpGet("all")]
     [ProducesResponseType(typeof(PagedResult<Community>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PagedResult<Community>>> HandleAsync(
+        [FromServices] IGetAllPublicCommunitiesFacade getAllPublicCommunitiesFacade,
         [FromQuery] PageRequest pagination,
         CancellationToken cancellationToken)
     {

@@ -11,17 +11,13 @@ namespace Api.Controllers.Users;
 [Route("api/user")]
 public class MeController : ControllerBase
 {
-    private readonly IGetCurrentUserFacade getCurrentUserFacade;
-
-    public MeController(IGetCurrentUserFacade getCurrentUserFacade)
-    {
-        this.getCurrentUserFacade = getCurrentUserFacade;
-    }
     [Authorize]
     [HttpGet("me")]
     [ProducesResponseType(typeof(AccountInfo), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult> HandleAsync(CancellationToken cancellationToken)
+    public async Task<ActionResult> HandleAsync(
+        [FromServices] IGetCurrentUserFacade getCurrentUserFacade,
+        CancellationToken cancellationToken)
     {
         var accountId = User.FindFirst("sub")?.Value;
 

@@ -7,12 +7,37 @@ import type {
   EventReservationSummaryResponse,
   MyEventReservationResponse,
   CreateEventRequest,
+  EventListParams,
 } from "@/types/event";
+
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+const toUtcInstant = (value: string | undefined, endOfDay = false) => {
+  if (!value || !DATE_ONLY_PATTERN.test(value)) return value;
+  return `${value}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z`;
+};
+
+const normalizeEventListParams = (params?: EventListParams) => {
+  if (!params) return undefined;
+  const normalized: EventListParams = { ...params };
+  if (!normalized.category) delete normalized.category;
+
+  const fromDate = toUtcInstant(normalized.fromDate);
+  const toDate = toUtcInstant(normalized.toDate, true);
+  delete normalized.fromDate;
+  delete normalized.toDate;
+  if (fromDate) normalized.fromDate = fromDate;
+  if (toDate) normalized.toDate = toDate;
+
+  return normalized;
+};
 
 export const eventService = {
   // GET api/event/all — returns PagedResult<EventSummaryResponse>
-  getEvents: async (params?: { page?: number; pageSize?: number }): Promise<PagedResult<EventSummaryResponse>> => {
-    const res = await apiClient.get<PagedResult<EventSummaryResponse>>("/event/all", { params });
+  getEvents: async (params?: EventListParams): Promise<PagedResult<EventSummaryResponse>> => {
+    const res = await apiClient.get<PagedResult<EventSummaryResponse>>("/event/all", {
+      params: normalizeEventListParams(params),
+    });
     return res.data;
   },
 

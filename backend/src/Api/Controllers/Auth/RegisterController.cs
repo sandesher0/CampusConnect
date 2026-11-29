@@ -12,19 +12,14 @@ namespace Api.Controllers.Auth;
 [Route("api/auth")]
 public class RegisterController : ControllerBase
 {
-    private readonly IRegisterUserUseCase registerUserUseCase;
-
-    public RegisterController(
-        IRegisterUserUseCase registerUserUseCase)
-    {
-        this.registerUserUseCase = registerUserUseCase;
-    }
-
     [HttpPost("register")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Register([FromBody] AccountRegisterRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Register(
+        [FromServices] IRegisterUserUseCase registerUserUseCase,
+        [FromBody] AccountRegisterRequest request,
+        CancellationToken cancellationToken)
     {
         var newAccount = new RegisterAccount
         {

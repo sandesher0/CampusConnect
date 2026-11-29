@@ -1,5 +1,6 @@
 // Ref: workflow.md §13 Component & API Documentation Template | Feature: Event Validation
 import { z } from "zod";
+import { EVENT_CATEGORY_VALUES } from "@/types/event";
 
 export const createEventSchema = z
   .object({
@@ -53,3 +54,26 @@ export const createEventSchema = z
   );
 
 export type CreateEventValues = z.infer<typeof createEventSchema>;
+
+const dateOnlySchema = z.string().refine(
+  (value) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !Number.isNaN(new Date(`${value}T00:00:00Z`).getTime()),
+  "Use a valid YYYY-MM-DD date"
+);
+
+export const eventFiltersSchema = z
+  .object({
+    category: z.union([z.literal(""), z.enum(EVENT_CATEGORY_VALUES)]).optional(),
+    fromDate: z.union([z.literal(""), dateOnlySchema]).optional(),
+    toDate: z.union([z.literal(""), dateOnlySchema]).optional(),
+  })
+  .refine(
+    (data) => !data.fromDate || !data.toDate || data.fromDate <= data.toDate,
+    {
+      message: "From date must be earlier than or equal to to date",
+      path: ["toDate"],
+    }
+  );
+
+export type EventFiltersValues = z.infer<typeof eventFiltersSchema>;

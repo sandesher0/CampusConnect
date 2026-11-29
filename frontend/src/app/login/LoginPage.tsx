@@ -14,6 +14,7 @@ import Button from "@/components/common/Button";
 import Field from "@/components/common/Field";
 import Input from "@/components/common/Input";
 import { getApiErrorMessage } from "@/lib/apiError";
+import { needsOnboarding } from "@/lib/onboarding";
 import { handleServerValidationErrors } from "@/utils/formErrors";
 
 export default function LoginPage() {
@@ -60,7 +61,11 @@ function LoginPageContent() {
     try {
       const user = await authService.login(data);
       storeLogin(user);
-      router.push(redirect);
+      router.push(
+        needsOnboarding(user)
+          ? `/onboarding?redirect=${encodeURIComponent(redirect)}`
+          : redirect
+      );
     } catch (err) {
       const hasFieldErrors = handleServerValidationErrors(err, setFieldError);
       if (!hasFieldErrors) {

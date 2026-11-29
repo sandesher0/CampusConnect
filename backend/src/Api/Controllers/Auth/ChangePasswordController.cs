@@ -11,18 +11,14 @@ namespace Api.Controllers.Auth;
 [Route("api/auth")]
 public class ChangePasswordController : ControllerBase
 {
-    private readonly IChangePasswordFacade changePasswordFacade;
-
-    public ChangePasswordController(IChangePasswordFacade changePasswordFacade)
-    {
-        this.changePasswordFacade = changePasswordFacade;
-    }
-
     [HttpPatch("change-password")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> HandleAsync(ChangePasswordRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> HandleAsync(
+        [FromServices] IChangePasswordFacade changePasswordFacade,
+        ChangePasswordRequest request,
+        CancellationToken cancellationToken)
     {
         var accountId = User.FindFirst("sub")?.Value;
 

@@ -1,6 +1,6 @@
 // Ref: workflow.md §4 Architecture Patterns | Feature: API Layer
 import apiClient from "@/config/apiClient";
-import type { AccountInfo, UserLimitsResponse } from "@/types/user";
+import type { AccountInfo, UpdateProfileRequest, UserLimitsResponse } from "@/types/user";
 
 export const userService = {
   // GET api/user/me
@@ -13,5 +13,10 @@ export const userService = {
   getUserLimits: async (): Promise<UserLimitsResponse> => {
     const res = await apiClient.get<UserLimitsResponse>("/user/limits");
     return res.data;
+  },
+
+  // PUT api/user/profile
+  updateProfile: async (payload: UpdateProfileRequest): Promise<void> => {
+    await apiClient.put("/user/profile", payload);
   },
 };

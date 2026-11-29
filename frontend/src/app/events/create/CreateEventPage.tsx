@@ -21,17 +21,8 @@ import Skeleton from "@/components/common/Skeleton";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { handleServerValidationErrors } from "@/utils/formErrors";
 import { createEventSchema, type CreateEventValues } from "@/validations/event";
+import { EVENT_CATEGORIES } from "@/types/event";
 import { useAuthStore } from "@/stores/authStore";
-
-const EVENT_CATEGORIES = [
-  { value: "Academic", label: "Academic" },
-  { value: "Social", label: "Social" },
-  { value: "Sports", label: "Sports" },
-  { value: "Cultural", label: "Cultural" },
-  { value: "Career", label: "Career" },
-  { value: "Volunteering", label: "Volunteering" },
-  { value: "Other", label: "Other" },
-];
 
 export default function CreateEventPage() {
   return (

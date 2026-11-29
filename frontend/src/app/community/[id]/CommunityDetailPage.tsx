@@ -1,7 +1,7 @@
 // Ref: workflow.md §4 Architecture Patterns | Feature: Community Detail
 "use client";
 
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -17,9 +17,21 @@ import Skeleton from "@/components/common/Skeleton";
 import ErrorState from "@/components/common/ErrorState";
 import Pagination from "@/components/common/Pagination";
 import Toast from "@/components/common/Toast";
+import Textarea from "@/components/common/Textarea";
 import { MemberTypeLabels, type CommunityMemberResponse, type PrivateCommunityInviteResponse } from "@/types/community";
 import type { EventSummaryResponse } from "@/types/event";
 import { PAGE_SIZE } from "@/types/pagination";
+
+type CommunityTab = "announcements" | "events" | "members";
+
+const TABS: { id: CommunityTab; label: string }[] = [
+  { id: "announcements", label: "Announcements" },
+  { id: "events", label: "Upcoming Events" },
+  { id: "members", label: "Community Members" },
+];
+
+const isValidTab = (value: string | null): value is CommunityTab =>
+  TABS.some((tab) => tab.id === value);
 
 export default function CommunityDetailPage() {
   return (
@@ -39,15 +51,31 @@ export default function CommunityDetailPage() {
 
 function CommunityDetailContent() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const fromMine = searchParams.get("from") === "mine";
+  const tabParam = searchParams.get("tab");
+  const activeTab: CommunityTab = isValidTab(tabParam) ? tabParam : "announcements";
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
 
   const [membersPage, setMembersPage] = useState(1);
   const [eventsPage, setEventsPage] = useState(1);
+  const [postsPage, setPostsPage] = useState(1);
+  const [postContent, setPostContent] = useState("");
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [inviteResponse, setInviteResponse] = useState<PrivateCommunityInviteResponse | null>(null);
+
+  const selectTab = (tab: CommunityTab) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (tab === "announcements") {
+      params.delete("tab");
+    } else {
+      params.set("tab", tab);
+    }
+    const query = params.toString();
+    router.replace(query ? `/community/${id}?${query}` : `/community/${id}`, { scroll: false });
+  };
 
   const { data: community, status, isFetching, error, refetch } = useQuery({
     queryKey: queryKeys.communities.detail(id, { page: membersPage, pageSize: PAGE_SIZE }),
@@ -67,6 +95,32 @@ function CommunityDetailContent() {
     queryKey: queryKeys.communities.events(id, { page: eventsPage, pageSize: PAGE_SIZE }),
     queryFn: () => eventService.getCommunityEvents(id, { page: eventsPage, pageSize: PAGE_SIZE }),
     enabled: Boolean(id) && canViewCommunityEvents,
+  });
+
+  const canViewCommunityPosts = Boolean(community?.currentUserIsMember);
+
+  const {
+    data: communityPosts,
+    status: postsStatus,
+    isFetching: isFetchingPosts,
+    refetch: refetchPosts,
+  } = useQuery({
+    queryKey: queryKeys.communities.posts(id, { page: postsPage, pageSize: PAGE_SIZE }),
+    queryFn: () => communityService.getCommunityPosts(id, { page: postsPage, pageSize: PAGE_SIZE }),
+    enabled: Boolean(id) && canViewCommunityPosts,
+  });
+
+  const createPostMutation = useMutation({
+    mutationFn: (content: string) => communityService.createCommunityPost(id, content),
+    onSuccess: async () => {
+      setPostContent("");
+      setPostsPage(1);
+      setToast({ message: "Announcement posted.", type: "success" });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.communities.postsAll(id) });
+    },
+    onError: (err) => {
+      setToast({ message: getApiErrorMessage(err, "Failed to post announcement."), type: "error" });
+    },
   });
 
   const joinMutation = useMutation({
@@ -259,7 +313,137 @@ function CommunityDetailContent() {
         </div>
       </Card>
 
-      {canViewCommunityEvents && (
+      <div
+        role="tablist"
+        aria-label="Community sections"
+        className="flex w-full gap-1 overflow-x-auto rounded-full border border-border-card bg-surface p-1 sm:w-fit"
+      >
+        {TABS.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => selectTab(tab.id)}
+              className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition-colors sm:px-5 ${
+                isActive
+                  ? "bg-primary text-white shadow-sm"
+                  : "text-muted hover:bg-primary-soft-tint hover:text-ink"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {activeTab === "announcements" && (
+        <Card className="p-6 sm:p-8" hoverEffect={false}>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-[800] text-ink">Announcements</h2>
+              <p className="mt-1 text-sm text-muted">Updates from this community&apos;s officers.</p>
+            </div>
+            <span className="rounded-full bg-page px-3 py-1 text-xs font-bold text-muted">
+              {communityPosts?.totalCount ?? 0} posts
+            </span>
+          </div>
+
+          {!isMember ? (
+            <p className="py-4 text-sm text-muted">
+              Join this community to read and post announcements.
+            </p>
+          ) : (
+            <>
+              {isAdmin && (
+                <form
+              className="mb-6 space-y-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const content = postContent.trim();
+                if (!content) return;
+                createPostMutation.mutate(content);
+              }}
+            >
+              <Textarea
+                value={postContent}
+                onChange={(event) => setPostContent(event.target.value)}
+                placeholder="Share an update with community members..."
+                maxLength={2000}
+                rows={3}
+                aria-label="Announcement content"
+              />
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-xs font-medium text-muted">{postContent.length}/2000</span>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  loading={createPostMutation.isPending}
+                  disabled={!postContent.trim() || createPostMutation.isPending}
+                >
+                  Post Announcement
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {postsStatus === "pending" ? (
+            <div className="space-y-3">
+              {[1, 2].map((item) => (
+                <Skeleton key={item} className="h-24 w-full rounded-[16px]" />
+              ))}
+            </div>
+          ) : postsStatus === "error" ? (
+            <div className="py-4 text-sm text-muted">
+              Unable to load announcements.{" "}
+              <Button variant="ghost" size="sm" onClick={() => void refetchPosts()}>
+                Try again
+              </Button>
+            </div>
+          ) : (communityPosts?.items.length ?? 0) === 0 ? (
+            <p className="py-4 text-sm text-muted">No announcements have been posted yet.</p>
+          ) : (
+            <div className="space-y-4">
+              {communityPosts!.items.map((post) => (
+                <Card key={post.id} className="bg-page p-4" hoverEffect={false}>
+                  <div className="flex items-start gap-3">
+                    <Avatar name={`${post.author.firstName} ${post.author.lastName}`} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <p className="text-sm font-bold text-ink">
+                          {post.author.firstName} {post.author.lastName}
+                        </p>
+                        <span className="text-xs font-medium text-muted">
+                          {new Date(post.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                      <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink">
+                        {post.content}
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+
+              {communityPosts && (
+                <Pagination
+                  page={postsPage}
+                  totalPages={communityPosts.totalPages}
+                  onPageChange={setPostsPage}
+                  isLoading={isFetchingPosts}
+                />
+              )}
+            </>
+          )}
+        </Card>
+      )}
+
+      {activeTab === "events" && (
         <Card className="p-6 sm:p-8" hoverEffect={false}>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div>
@@ -279,7 +463,13 @@ function CommunityDetailContent() {
             )}
           </div>
 
-          {eventsStatus === "pending" ? (
+          {!canViewCommunityEvents ? (
+            <p className="py-4 text-sm text-muted">
+              Join this community to view its upcoming events.
+            </p>
+          ) : (
+            <>
+              {eventsStatus === "pending" ? (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
                 <Skeleton key={i} className="h-16 w-full rounded-[16px]" />
@@ -301,19 +491,23 @@ function CommunityDetailContent() {
             </div>
           )}
 
-          {communityEvents && (
-            <Pagination
-              page={eventsPage}
-              totalPages={communityEvents.totalPages}
-              onPageChange={setEventsPage}
-              isLoading={isFetchingEvents}
-            />
+              {communityEvents && (
+                <Pagination
+                  page={eventsPage}
+                  totalPages={communityEvents.totalPages}
+                  onPageChange={setEventsPage}
+                  isLoading={isFetchingEvents}
+                />
+              )}
+            </>
           )}
         </Card>
       )}
 
-      {isAdmin && community.communityType === "Private" && inviteResponse && (
-        <Card className="p-6 sm:p-8" hoverEffect={false}>
+      {activeTab === "members" && (
+        <>
+          {isAdmin && community.communityType === "Private" && inviteResponse && (
+            <Card className="p-6 sm:p-8" hoverEffect={false}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-xl font-[800] text-ink">Latest Invite Link</h2>
@@ -385,13 +579,15 @@ function CommunityDetailContent() {
           </div>
         )}
 
-        <Pagination
-          page={membersPage}
-          totalPages={totalPages}
-          onPageChange={setMembersPage}
-          isLoading={isFetching}
-        />
-      </Card>
+          <Pagination
+            page={membersPage}
+            totalPages={totalPages}
+            onPageChange={setMembersPage}
+            isLoading={isFetching}
+          />
+        </Card>
+        </>
+      )}
     </div>
   );
 }

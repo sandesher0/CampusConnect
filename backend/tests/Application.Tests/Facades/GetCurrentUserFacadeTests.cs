@@ -55,6 +55,10 @@ public class GetCurrentUserFacadeTests
                 LastName = "Doe",
                 PhoneNumber = "111-222-3333",
                 ProfileImageUrl = "https://campus.edu/john.png",
+                Major = "Computer Science",
+                Bio = "Campus event enthusiast.",
+                Interests = ["Robotics", "AI"],
+                OnboardingCompletedAt = DateTimeOffset.Parse("2026-01-02T00:00:00Z"),
                 CreatedAt = DateTimeOffset.Parse("2026-01-01T00:00:00Z")
             }
         };
@@ -74,5 +78,9 @@ public class GetCurrentUserFacadeTests
         result.User.LastName.ShouldBe("Doe");
         result.User.PhoneNumber.ShouldBe("111-222-3333");
         result.User.ProfileImageUrl.ShouldBe("https://campus.edu/john.png");
+        result.User.Major.ShouldBe("Computer Science");
+        result.User.Bio.ShouldBe("Campus event enthusiast.");
+        result.User.Interests.ShouldBe(["Robotics", "AI"]);
+        result.User.OnboardingCompletedAt.ShouldBe(accountEntity.User.OnboardingCompletedAt);
     }
 }
