@@ -4,6 +4,7 @@ namespace Modules.Events.Tests.Facades;
 using Microsoft.Extensions.Logging.Abstractions;
 using Modules.Events.Facades;
 using Modules.Events.Ports;
+using Modules.Notifications.Ports;
 using NSubstitute;
 using SharedKernel.Exceptions;
 using SharedKernel.Interfaces;
@@ -16,6 +17,7 @@ public class CancelEventReservationFacadeTests
 
     private readonly IEventReservationRepository eventReservationRepository = Substitute.For<IEventReservationRepository>();
     private readonly IEventRepository eventRepository = Substitute.For<IEventRepository>();
+    private readonly IPublishNotificationsFacade publishNotificationsFacade = Substitute.For<IPublishNotificationsFacade>();
     private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly CancelEventReservationFacade sut;
 
@@ -33,6 +35,7 @@ public class CancelEventReservationFacadeTests
         sut = new CancelEventReservationFacade(
             eventReservationRepository,
             eventRepository,
+            publishNotificationsFacade,
             unitOfWork,
             NullLogger<CancelEventReservationFacade>.Instance);
     }

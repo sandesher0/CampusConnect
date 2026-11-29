@@ -28,6 +28,7 @@
     <ProjectReference Include="..\Application\Application.csproj" />
     <ProjectReference Include="..\Modules\Communities\Communities.csproj" />
     <ProjectReference Include="..\Modules\Events\Events.csproj" />
+    <ProjectReference Include="..\Modules\Notifications\Notifications.csproj" />
   </ItemGroup>
 
 </Project>

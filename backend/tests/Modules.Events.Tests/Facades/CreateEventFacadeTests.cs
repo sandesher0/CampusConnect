@@ -27,8 +27,9 @@ public class CreateEventFacadeTests
         var @event = EventTestData.CreateEvent();
         var ct = new CancellationToken();
 
-        await sut.HandleAsync(@event, ct);
+        var eventId = await sut.HandleAsync(@event, ct);
 
+        eventId.ShouldNotBe(Guid.Empty);
         await repository.Received(1).AddAsync(
             Arg.Is<EventEntity>(e =>
                 e.Title == @event.Title &&

@@ -29,7 +29,10 @@ public class JoinPrivateCommunityByInviteFacade : IJoinPrivateCommunityByInviteF
         this.logger = logger;
     }
 
-    public async Task HandleAsync(string inviteToken, Guid userId, CancellationToken cancellationToken)
+    public async Task<CommunityInviteJoinResult> HandleAsync(
+        string inviteToken,
+        Guid userId,
+        CancellationToken cancellationToken)
     {
         var inviteEntity = await communityInviteRepository.GetByTokenAsync(inviteToken, cancellationToken);
         if (inviteEntity is null)
@@ -81,5 +84,11 @@ public class JoinPrivateCommunityByInviteFacade : IJoinPrivateCommunityByInviteF
             community.Id,
             userId,
             memberEntity.Id);
+
+        return new CommunityInviteJoinResult(
+            community.Id,
+            community.CommunityName,
+            memberEntity.Id,
+            CommunityMemberStatus.PendingApproval);
     }
 }

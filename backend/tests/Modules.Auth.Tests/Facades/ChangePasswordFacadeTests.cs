@@ -6,6 +6,7 @@ using Modules.Auth.Domain;
 using Modules.Auth.Facades;
 using Modules.Auth.Ports;
 using Modules.Auth.Tests.TestData;
+using Modules.Notifications.Ports;
 using NSubstitute;
 using SharedKernel.Entities;
 using SharedKernel.Exceptions;
@@ -17,6 +18,7 @@ public class ChangePasswordFacadeTests
 {
     private readonly IAccountRepository accountRepository = Substitute.For<IAccountRepository>();
     private readonly IPasswordHasher passwordHasher = Substitute.For<IPasswordHasher>();
+    private readonly IPublishNotificationsFacade publishNotificationsFacade = Substitute.For<IPublishNotificationsFacade>();
     private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly ChangePasswordFacade sut;
 
@@ -26,7 +28,8 @@ public class ChangePasswordFacadeTests
             accountRepository,
             NullLogger<ChangePasswordFacade>.Instance,
             unitOfWork,
-            passwordHasher);
+            passwordHasher,
+            publishNotificationsFacade);
     }
 
     [Fact]

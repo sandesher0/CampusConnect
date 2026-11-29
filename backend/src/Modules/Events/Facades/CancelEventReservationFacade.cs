@@ -1,5 +1,9 @@
 using Microsoft.Extensions.Logging;
 using Modules.Events.Ports;
+using Modules.Notifications.Constants;
+using Modules.Notifications.Domain;
+using Modules.Notifications.Ports;
+using SharedKernel.Constants;
 using SharedKernel.Exceptions;
 using SharedKernel.Interfaces;
 
@@ -11,17 +15,20 @@ public class CancelEventReservationFacade : ICancelEventReservationFacade
 
     private readonly IEventReservationRepository eventReservationRepository;
     private readonly IEventRepository eventRepository;
+    private readonly IPublishNotificationsFacade publishNotificationsFacade;
     private readonly IUnitOfWork unitOfWork;
     private readonly ILogger<CancelEventReservationFacade> logger;
 
     public CancelEventReservationFacade(
         IEventReservationRepository eventReservationRepository,
         IEventRepository eventRepository,
+        IPublishNotificationsFacade publishNotificationsFacade,
         IUnitOfWork unitOfWork,
         ILogger<CancelEventReservationFacade> logger)
     {
         this.eventReservationRepository = eventReservationRepository;
         this.eventRepository = eventRepository;
+        this.publishNotificationsFacade = publishNotificationsFacade;
         this.unitOfWork = unitOfWork;
         this.logger = logger;
     }
@@ -56,10 +63,41 @@ public class CancelEventReservationFacade : ICancelEventReservationFacade
                     eventId, userId);
                 throw new ConflictException($"Failed to free the reserved seat for this event: {eventId}.");
             }
+
+            await PublishReservationCancelledNotificationAsync(eventId, userId, ct);
+
             await unitOfWork.SaveChangesAsync(ct);
         }, cancellationToken);
 
         logger.LogInformation("Reservation cancelled successfully: EventId={EventId}, UserId={UserId}",
             eventId, userId);
+    }
+
+    private async Task PublishReservationCancelledNotificationAsync(
+        Guid eventId,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        var eventEntity = await eventRepository.GetByEventIdAsync(eventId, cancellationToken);
+        if (eventEntity is null)
+        {
+            logger.LogWarning(
+                "Skipping cancellation notification because EventId={EventId} was not found",
+                eventId);
+            return;
+        }
+
+        await publishNotificationsFacade.HandleAsync(
+            [
+                new NotificationDraft(
+                    RecipientUserId: eventEntity.CreatedBy,
+                    Type: NotificationType.EventReservationCancelled,
+                    ActorUserId: userId,
+                    CommunityId: eventEntity.CommunityId,
+                    EventId: eventEntity.Id,
+                    Title: NotificationTemplates.EventReservationCancelledTitle,
+                    Message: NotificationTemplates.EventReservationCancelledMessage(eventEntity.Title))
+            ],
+            cancellationToken);
     }
 }

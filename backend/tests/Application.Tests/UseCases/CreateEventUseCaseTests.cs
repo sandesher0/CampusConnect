@@ -9,6 +9,8 @@ using Modules.Auth.Ports;
 using Modules.Communities.Ports;
 using Modules.Events.Policies;
 using Modules.Events.Ports;
+using Modules.Notifications.Domain;
+using Modules.Notifications.Ports;
 using Modules.Users.Ports;
 using NSubstitute;
 using SharedKernel.Constants;
@@ -26,6 +28,8 @@ public class CreateEventUseCaseTests
     private readonly IEventCreationPolicy eventCreationPolicy = Substitute.For<IEventCreationPolicy>();
     private readonly ICreateEventFacade createEventFacade = Substitute.For<ICreateEventFacade>();
     private readonly IGetUserPlanLimitFacade getUserPlanLimitFacade = Substitute.For<IGetUserPlanLimitFacade>();
+    private readonly IGetActiveCommunityMembersFacade getActiveCommunityMembersFacade = Substitute.For<IGetActiveCommunityMembersFacade>();
+    private readonly IPublishNotificationsFacade publishNotificationsFacade = Substitute.For<IPublishNotificationsFacade>();
     private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly CreateEventUseCase sut;
 
@@ -52,6 +56,8 @@ public class CreateEventUseCaseTests
             NullLogger<CreateEventUseCase>.Instance,
             createEventFacade,
             getUserPlanLimitFacade,
+            getActiveCommunityMembersFacade,
+            publishNotificationsFacade,
             unitOfWork);
     }
 
@@ -120,6 +126,8 @@ public class CreateEventUseCaseTests
         var userId = ApplicationTestData.DefaultUserId;
         var ct = new CancellationToken();
         userIdByAccountIdFacade.HandleAsync(accountId, ct).Returns(userId);
+        getActiveCommunityMembersFacade.HandleAsync(domainEvent.CommunityId, ct)
+            .Returns(new CommunityActiveMembers("Campus Club", []));
 
         await sut.HandleAsync(domainEvent, accountId, ct);
 

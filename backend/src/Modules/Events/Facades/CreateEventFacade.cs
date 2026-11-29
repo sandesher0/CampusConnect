@@ -22,8 +22,11 @@ public class CreateEventFacade : ICreateEventFacade
         this.logger = logger;
     }
 
-    public async Task HandleAsync(Event domain, CancellationToken cancellationToken)
+    public async Task<Guid> HandleAsync(Event domain, CancellationToken cancellationToken)
     {
-        await repository.AddAsync(EventDomainToEntityMapper.ToEntity(domain), cancellationToken);
+        var entity = EventDomainToEntityMapper.ToEntity(domain);
+        await repository.AddAsync(entity, cancellationToken);
+
+        return entity.Id;
     }
 }

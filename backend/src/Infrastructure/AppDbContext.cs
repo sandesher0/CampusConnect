@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Modules.Events.Domain;
 using Modules.Users.Domain;
+using SharedKernel.Constants;
 using SharedKernel.Entities;
 
 namespace Infrastructure;
@@ -22,6 +23,8 @@ public class AppDbContext : DbContext
     public DbSet<PlanLimitEntity> PlanLimits => Set<PlanLimitEntity>();
     public DbSet<UserPlanEntity> UserPlans => Set<UserPlanEntity>();
     public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();
+    public DbSet<NotificationEntity> Notifications => Set<NotificationEntity>();
+    public DbSet<NotificationPreferenceEntity> NotificationPreferences => Set<NotificationPreferenceEntity>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -101,6 +104,64 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(up => up.PlanId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<NotificationEntity>(entity =>
+        {
+            entity.Property(notification => notification.Type)
+                .HasConversion<string>()
+                .HasMaxLength(NotificationConstants.TypeMaxLength);
+            entity.Property(notification => notification.Title)
+                .HasMaxLength(NotificationConstants.TitleMaxLength);
+            entity.Property(notification => notification.Message)
+                .HasMaxLength(NotificationConstants.MessageMaxLength);
+            entity.Property(notification => notification.DedupeKey)
+                .HasMaxLength(NotificationConstants.DedupeKeyMaxLength);
+
+            entity.HasIndex(notification => new
+                {
+                    notification.RecipientUserId,
+                    notification.IsRead,
+                    notification.CreatedAt
+                })
+                .IsDescending(false, false, true);
+
+            entity.HasIndex(notification => new
+                {
+                    notification.RecipientUserId,
+                    notification.DedupeKey
+                })
+                .IsUnique()
+                .HasFilter("\"DedupeKey\" IS NOT NULL");
+
+            entity.HasOne(notification => notification.RecipientUser)
+                .WithMany()
+                .HasForeignKey(notification => notification.RecipientUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(notification => notification.ActorUser)
+                .WithMany()
+                .HasForeignKey(notification => notification.ActorUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<NotificationPreferenceEntity>(entity =>
+        {
+            entity.Property(preference => preference.Type)
+                .HasConversion<string>()
+                .HasMaxLength(NotificationConstants.TypeMaxLength);
+
+            entity.HasIndex(preference => new
+                {
+                    preference.UserId,
+                    preference.Type
+                })
+                .IsUnique();
+
+            entity.HasOne(preference => preference.User)
+                .WithMany()
+                .HasForeignKey(preference => preference.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

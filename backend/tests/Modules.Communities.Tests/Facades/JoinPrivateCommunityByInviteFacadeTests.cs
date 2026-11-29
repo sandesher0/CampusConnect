@@ -59,8 +59,10 @@ public class JoinPrivateCommunityByInviteFacadeTests
         communityInviteRepository.GetByTokenAsync(inviteToken, ct).Returns(invite);
         communityRepository.GetByIdAsync(communityId, ct).Returns(CommunityTestData.CreateCommunityEntity(id: communityId, type: CommunityType.Private));
 
-        await sut.HandleAsync(inviteToken, userId, ct);
+        var result = await sut.HandleAsync(inviteToken, userId, ct);
 
+        result.CommunityId.ShouldBe(communityId);
+        result.Status.ShouldBe(CommunityMemberStatus.PendingApproval);
         await communityMembershipEligibilityFacade.Received(1).HandleAsync(communityId, userId, ct);
         await communityMemberRepository.Received(1).AddAsync(
             Arg.Is<CommunityMemberEntity>(m =>

@@ -3,6 +3,10 @@ using Microsoft.Extensions.Logging;
 using Modules.Auth.Ports;
 using Modules.Communities.Facades;
 using Modules.Communities.Ports;
+using Modules.Notifications.Constants;
+using Modules.Notifications.Domain;
+using Modules.Notifications.Ports;
+using SharedKernel.Constants;
 using SharedKernel.Exceptions;
 using SharedKernel.Interfaces;
 
@@ -15,6 +19,8 @@ public class JoinPublicCommunityUseCase : IJoinPublicCommunityUseCase
     private readonly IJoinPublicCommunityFacade joinPublicCommunityFacade;
     private readonly ICommunityMembershipEligibilityFacade communityMembershipEligibilityFacade;
     private readonly IGetUserIdByAccountIdFacade getUserIdByAccountIdFacade;
+    private readonly IGetCommunityAudienceFacade getCommunityAudienceFacade;
+    private readonly IPublishNotificationsFacade publishNotificationsFacade;
     private readonly IUnitOfWork unitOfWork;
     private readonly ILogger<JoinPublicCommunityUseCase> logger;
 
@@ -22,12 +28,16 @@ public class JoinPublicCommunityUseCase : IJoinPublicCommunityUseCase
         IJoinPublicCommunityFacade joinPublicCommunityFacade,
         ICommunityMembershipEligibilityFacade communityMembershipEligibilityFacade,
         IGetUserIdByAccountIdFacade getUserIdByAccountIdFacade,
+        IGetCommunityAudienceFacade getCommunityAudienceFacade,
+        IPublishNotificationsFacade publishNotificationsFacade,
         IUnitOfWork unitOfWork,
         ILogger<JoinPublicCommunityUseCase> logger)
     {
         this.joinPublicCommunityFacade = joinPublicCommunityFacade;
         this.communityMembershipEligibilityFacade = communityMembershipEligibilityFacade;
         this.getUserIdByAccountIdFacade = getUserIdByAccountIdFacade;
+        this.getCommunityAudienceFacade = getCommunityAudienceFacade;
+        this.publishNotificationsFacade = publishNotificationsFacade;
         this.unitOfWork = unitOfWork;
         this.logger = logger;
     }
@@ -79,6 +89,8 @@ public class JoinPublicCommunityUseCase : IJoinPublicCommunityUseCase
                 userId.Value,
                 ct);
 
+            await PublishJoinNotificationsAsync(communityId, userId.Value, ct);
+
             await unitOfWork.SaveChangesAsync(ct);
         }, cancellationToken);
 
@@ -86,5 +98,51 @@ public class JoinPublicCommunityUseCase : IJoinPublicCommunityUseCase
             "User {UserId} successfully joined community {CommunityId}",
             userId.Value,
             communityId);
+    }
+
+    private async Task PublishJoinNotificationsAsync(
+        Guid communityId,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        var audience = await getCommunityAudienceFacade.HandleAsync(
+            communityId,
+            cancellationToken);
+
+        var recipients = audience.OfficerUserIds
+            .Append(audience.OwnerUserId)
+            .Where(recipientUserId => recipientUserId != Guid.Empty)
+            .Distinct()
+            .ToList();
+
+        if (recipients.Count == 0)
+        {
+            return;
+        }
+
+        var drafts = recipients
+            .Select(recipientUserId => new NotificationDraft(
+                RecipientUserId: recipientUserId,
+                Type: NotificationType.CommunityMemberJoined,
+                ActorUserId: userId,
+                CommunityId: communityId,
+                EventId: null,
+                Title: NotificationTemplates.CommunityMemberJoinedTitle,
+                Message: NotificationTemplates.CommunityMemberJoinedMessage(audience.CommunityName)))
+            .ToList();
+
+        if (audience.ActiveMemberCount + 1 >= audience.MaximumMembers)
+        {
+            drafts.AddRange(recipients.Select(recipientUserId => new NotificationDraft(
+                RecipientUserId: recipientUserId,
+                Type: NotificationType.CommunityMemberLimitReached,
+                ActorUserId: userId,
+                CommunityId: communityId,
+                EventId: null,
+                Title: NotificationTemplates.CommunityMemberLimitReachedTitle,
+                Message: NotificationTemplates.CommunityMemberLimitReachedMessage(audience.CommunityName))));
+        }
+
+        await publishNotificationsFacade.HandleAsync(drafts, cancellationToken);
     }
 }

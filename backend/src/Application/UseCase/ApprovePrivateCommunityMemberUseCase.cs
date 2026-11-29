@@ -2,6 +2,10 @@ using Application.Ports;
 using Microsoft.Extensions.Logging;
 using Modules.Auth.Ports;
 using Modules.Communities.Ports;
+using Modules.Notifications.Constants;
+using Modules.Notifications.Domain;
+using Modules.Notifications.Ports;
+using SharedKernel.Constants;
 using SharedKernel.Exceptions;
 using SharedKernel.Interfaces;
 
@@ -11,17 +15,20 @@ public class ApprovePrivateCommunityMemberUseCase : IApprovePrivateCommunityMemb
 {
     private readonly IGetUserIdByAccountIdFacade getUserIdByAccountIdFacade;
     private readonly IApprovePrivateCommunityMemberFacade approvePrivateCommunityMemberFacade;
+    private readonly IPublishNotificationsFacade publishNotificationsFacade;
     private readonly IUnitOfWork unitOfWork;
     private readonly ILogger<ApprovePrivateCommunityMemberUseCase> logger;
 
     public ApprovePrivateCommunityMemberUseCase(
         IGetUserIdByAccountIdFacade getUserIdByAccountIdFacade,
         IApprovePrivateCommunityMemberFacade approvePrivateCommunityMemberFacade,
+        IPublishNotificationsFacade publishNotificationsFacade,
         IUnitOfWork unitOfWork,
         ILogger<ApprovePrivateCommunityMemberUseCase> logger)
     {
         this.getUserIdByAccountIdFacade = getUserIdByAccountIdFacade;
         this.approvePrivateCommunityMemberFacade = approvePrivateCommunityMemberFacade;
+        this.publishNotificationsFacade = publishNotificationsFacade;
         this.unitOfWork = unitOfWork;
         this.logger = logger;
     }
@@ -34,7 +41,25 @@ public class ApprovePrivateCommunityMemberUseCase : IApprovePrivateCommunityMemb
             throw new AccountNotFoundException(accountId);
         }
 
-        await approvePrivateCommunityMemberFacade.HandleAsync(communityId, userId.Value, memberId, cancellationToken);
+        var approvedMember = await approvePrivateCommunityMemberFacade.HandleAsync(
+            communityId,
+            userId.Value,
+            memberId,
+            cancellationToken);
+
+        await publishNotificationsFacade.HandleAsync(
+            [
+                new NotificationDraft(
+                    RecipientUserId: approvedMember.RequesterUserId,
+                    Type: NotificationType.CommunityMemberApproved,
+                    ActorUserId: userId.Value,
+                    CommunityId: approvedMember.CommunityId,
+                    EventId: null,
+                    Title: NotificationTemplates.CommunityMemberApprovedTitle,
+                    Message: NotificationTemplates.CommunityMemberApprovedMessage(approvedMember.CommunityName))
+            ],
+            cancellationToken);
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation(
