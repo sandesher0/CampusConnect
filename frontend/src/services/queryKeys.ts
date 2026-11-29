@@ -19,6 +19,15 @@ export const queryKeys = {
       [...queryKeys.events.all(), "myReservations", params ?? {}] as const,
   },
 
+  // Notifications
+  notifications: {
+    all: () => ["notifications"] as const,
+    list: (params?: { unreadOnly?: boolean; page?: number; pageSize?: number }) =>
+      [...queryKeys.notifications.all(), "list", params ?? {}] as const,
+    unreadCount: () => [...queryKeys.notifications.all(), "unreadCount"] as const,
+    preferences: () => [...queryKeys.notifications.all(), "preferences"] as const,
+  },
+
   // Communities
   communities: {
     all: () => ["communities"] as const,

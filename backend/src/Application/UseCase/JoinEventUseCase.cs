@@ -4,9 +4,13 @@ using Modules.Auth.Ports;
 using Modules.Communities.Ports;
 using Modules.Events.Domain;
 using Modules.Events.Ports;
+using Modules.Notifications.Constants;
+using Modules.Notifications.Domain;
+using Modules.Notifications.Ports;
 using SharedKernel.Constants;
 using SharedKernel.Exceptions;
 using SharedKernel.Interfaces;
+using SharedKernel.Response;
 
 namespace Application.UseCase;
 
@@ -19,6 +23,7 @@ public class JoinEventUseCase : IJoinEventUseCase
     private readonly ICheckCommunityMembershipFacade checkCommunityMembershipFacade;
     private readonly ICheckEventReservationStatusFacade checkEventReservationStatusFacade;
     private readonly ICreateEventReservationFacade createEventReservationFacade;
+    private readonly IPublishNotificationsFacade publishNotificationsFacade;
     private readonly IUnitOfWork unitOfWork;
     private readonly ILogger<JoinEventUseCase> logger;
 
@@ -28,6 +33,7 @@ public class JoinEventUseCase : IJoinEventUseCase
         ICheckCommunityMembershipFacade checkCommunityMembershipFacade,
         ICheckEventReservationStatusFacade checkEventReservationStatusFacade,
         ICreateEventReservationFacade createEventReservationFacade,
+        IPublishNotificationsFacade publishNotificationsFacade,
         IUnitOfWork unitOfWork,
         ILogger<JoinEventUseCase> logger
     )
@@ -37,6 +43,7 @@ public class JoinEventUseCase : IJoinEventUseCase
         this.checkCommunityMembershipFacade = checkCommunityMembershipFacade;
         this.checkEventReservationStatusFacade = checkEventReservationStatusFacade;
         this.createEventReservationFacade = createEventReservationFacade;
+        this.publishNotificationsFacade = publishNotificationsFacade;
         this.unitOfWork = unitOfWork;
         this.logger = logger;
     }
@@ -102,11 +109,46 @@ public class JoinEventUseCase : IJoinEventUseCase
         {
             await unitOfWork.AcquireAdvisoryLockAsync(ReservationLockScope, eventId, ct);
             await createEventReservationFacade.HandleAsync(eventReservation, ct);
+
+            await PublishReservationNotificationsAsync(@event, userId.Value, ct);
+
             await unitOfWork.SaveChangesAsync(ct);
         }, cancellationToken);
 
         logger.LogInformation(
             "User joined event. UserId={UserId}, EventId={EventId}, CommunityId={CommunityId}",
             userId, eventId, @event.CommunityId);
+    }
+
+    private async Task PublishReservationNotificationsAsync(
+        EventDetailResponse @event,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        var drafts = new List<NotificationDraft>
+        {
+            new(
+                RecipientUserId: @event.CreatedBy,
+                Type: NotificationType.EventReservationReceived,
+                ActorUserId: userId,
+                CommunityId: @event.CommunityId,
+                EventId: @event.Id,
+                Title: NotificationTemplates.EventReservationReceivedTitle,
+                Message: NotificationTemplates.EventReservationReceivedMessage(@event.Title))
+        };
+
+        if (@event.ReservedCount + 1 >= @event.Capacity)
+        {
+            drafts.Add(new NotificationDraft(
+                RecipientUserId: @event.CreatedBy,
+                Type: NotificationType.EventCapacityReached,
+                ActorUserId: userId,
+                CommunityId: @event.CommunityId,
+                EventId: @event.Id,
+                Title: NotificationTemplates.EventCapacityReachedTitle,
+                Message: NotificationTemplates.EventCapacityReachedMessage(@event.Title)));
+        }
+
+        await publishNotificationsFacade.HandleAsync(drafts, cancellationToken);
     }
 }

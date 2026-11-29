@@ -28,13 +28,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${plusJakartaSans.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[var(--bg-page)] text-[var(--ink)]">
-        <Header />
-        <main className="flex-1">
-          <AppQueryClientProvider>
-            {children}
-          </AppQueryClientProvider>
-        </main>
-        <Footer />
+        <AppQueryClientProvider>
+          <Header />
+          <main className="flex-1">{children}</main>
+          <Footer />
+        </AppQueryClientProvider>
       </body>
     </html>
   );

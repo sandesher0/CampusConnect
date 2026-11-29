@@ -5,6 +5,9 @@ using Modules.Auth.Ports;
 using Modules.Communities.Ports;
 using Modules.Events.Policies;
 using Modules.Events.Ports;
+using Modules.Notifications.Constants;
+using Modules.Notifications.Domain;
+using Modules.Notifications.Ports;
 using SharedKernel.Exceptions;
 using SharedKernel.Interfaces;
 using Application.Mapper.ToModuleDomain;
@@ -22,6 +25,8 @@ public class CreateEventUseCase : ICreateEventUseCase
     private readonly IEventCreationPolicy eventCreationPolicy;
     private readonly ICreateEventFacade createEventFacade;
     private readonly IGetUserPlanLimitFacade getUserPlanLimitFacade;
+    private readonly IGetActiveCommunityMembersFacade getActiveCommunityMembersFacade;
+    private readonly IPublishNotificationsFacade publishNotificationsFacade;
     private readonly IUnitOfWork unitOfWork;
 
     public CreateEventUseCase(
@@ -31,6 +36,8 @@ public class CreateEventUseCase : ICreateEventUseCase
             ILogger<CreateEventUseCase> logger,
             ICreateEventFacade createEventFacade,
             IGetUserPlanLimitFacade getUserPlanLimitFacade,
+            IGetActiveCommunityMembersFacade getActiveCommunityMembersFacade,
+            IPublishNotificationsFacade publishNotificationsFacade,
             IUnitOfWork unitOfWork)
     {
         this.userIdByAccountIdFacade = userIdByAccountIdFacade;
@@ -39,6 +46,8 @@ public class CreateEventUseCase : ICreateEventUseCase
         this.logger = logger;
         this.createEventFacade = createEventFacade;
         this.getUserPlanLimitFacade = getUserPlanLimitFacade;
+        this.getActiveCommunityMembersFacade = getActiveCommunityMembersFacade;
+        this.publishNotificationsFacade = publishNotificationsFacade;
         this.unitOfWork = unitOfWork;
     }
 
@@ -87,14 +96,49 @@ public class CreateEventUseCase : ICreateEventUseCase
                 $"Event max capacity limit is missing or invalid for user {userId.Value}.");
         }
 
-        await createEventFacade.HandleAsync(EventToEventsDomainMapper.ToDomain(domain, domain.CommunityId, userId.Value, eventMaxCapacity), cancellationToken);
+        var eventId = await createEventFacade.HandleAsync(
+            EventToEventsDomainMapper.ToDomain(domain, domain.CommunityId, userId.Value, eventMaxCapacity),
+            cancellationToken);
+
+        await PublishNewEventNotificationsAsync(eventId, domain, userId.Value, cancellationToken);
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation(
             "Event {EventId} created successfully by user {UserId} " +
             "in community {CommunityId}",
-            domain.Id,
+            eventId,
             userId.Value,
             domain.CommunityId);
+    }
+
+    private async Task PublishNewEventNotificationsAsync(
+        Guid eventId,
+        Application.Domain.Event domain,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        var members = await getActiveCommunityMembersFacade.HandleAsync(
+            domain.CommunityId,
+            cancellationToken);
+
+        if (members.UserIds.Count == 0)
+        {
+            return;
+        }
+
+        var drafts = members.UserIds
+            .Distinct()
+            .Select(recipientUserId => new NotificationDraft(
+                RecipientUserId: recipientUserId,
+                Type: NotificationType.NewCommunityEvent,
+                ActorUserId: userId,
+                CommunityId: domain.CommunityId,
+                EventId: eventId,
+                Title: NotificationTemplates.NewCommunityEventTitle,
+                Message: NotificationTemplates.NewCommunityEventMessage(domain.Title, members.CommunityName)))
+            .ToList();
+
+        await publishNotificationsFacade.HandleAsync(drafts, cancellationToken);
     }
 }

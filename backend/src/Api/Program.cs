@@ -4,6 +4,7 @@ using Application.Facades;
 using Application.Ports;
 using Application.UseCase;
 using Infrastructure;
+using Infrastructure.Facades;
 using Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,9 @@ using Modules.Communities.Ports;
 using Modules.Communities.Facades;
 using Modules.Events.Ports;
 using Modules.Events.Facades;
+using Modules.Notifications.Facades;
+using Modules.Notifications.Options;
+using Modules.Notifications.Ports;
 using Communities.Ports;
 using FluentValidation;
 using Api.Filters;
@@ -52,6 +56,9 @@ builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 
 builder.Services.Configure<JwtOptions>(
        builder.Configuration.GetSection(JwtOptions.SectionName));
+
+builder.Services.Configure<NotificationOptions>(
+       builder.Configuration.GetSection(NotificationOptions.SectionName));
 
 // Exception Handling
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -257,6 +264,30 @@ builder.Services.AddScoped<IPlanLimitRepository, PlanLimitRepository>();
 builder.Services.AddScoped<ILimitProvider, Application.Services.LimitProvider>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHostedService<Api.HostedServices.PlanLimitsStartupValidator>();
+
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();
+builder.Services.AddScoped<IGetCommunityAudienceFacade, GetCommunityAudienceFacade>();
+builder.Services.AddScoped<IGetActiveCommunityMembersFacade, GetActiveCommunityMembersFacade>();
+builder.Services.AddScoped<IGetDueEventRemindersFacade, GetDueEventRemindersFacade>();
+builder.Services.AddScoped<IPublishNotificationsFacade, PublishNotificationsFacade>();
+builder.Services.AddScoped<IGenerateDueEventRemindersFacade, GenerateDueEventRemindersFacade>();
+builder.Services.AddScoped<IDeleteExpiredNotificationsFacade, DeleteExpiredNotificationsFacade>();
+builder.Services.AddScoped<IGetNotificationPageFacade, GetNotificationPageFacade>();
+builder.Services.AddScoped<IGetUnreadNotificationCountFacade, GetUnreadNotificationCountFacade>();
+builder.Services.AddScoped<IMarkNotificationReadFacade, MarkNotificationReadFacade>();
+builder.Services.AddScoped<IMarkAllNotificationsReadFacade, MarkAllNotificationsReadFacade>();
+builder.Services.AddScoped<IDeleteNotificationFacade, DeleteNotificationFacade>();
+builder.Services.AddScoped<IGetNotificationPreferencesFacade, GetNotificationPreferencesFacade>();
+builder.Services.AddScoped<IUpdateNotificationPreferencesFacade, UpdateNotificationPreferencesFacade>();
+
+builder.Services.AddScoped<IGetNotificationsUseCase, GetNotificationsUseCase>();
+builder.Services.AddScoped<IGetUnreadNotificationCountUseCase, GetUnreadNotificationCountUseCase>();
+builder.Services.AddScoped<IMarkNotificationReadUseCase, MarkNotificationReadUseCase>();
+builder.Services.AddScoped<IMarkAllNotificationsReadUseCase, MarkAllNotificationsReadUseCase>();
+builder.Services.AddScoped<IDeleteNotificationUseCase, DeleteNotificationUseCase>();
+builder.Services.AddScoped<IGetNotificationPreferencesUseCase, GetNotificationPreferencesUseCase>();
+builder.Services.AddScoped<IUpdateNotificationPreferencesUseCase, UpdateNotificationPreferencesUseCase>();
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork<AppDbContext>>();
 builder.Services.AddHttpContextAccessor();

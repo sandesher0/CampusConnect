@@ -194,6 +194,32 @@ public class GlobalExceptionHandler : IExceptionHandler
             return true;
         }
 
+        if (exception is NotificationNotFoundException)
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+
+            await Results.Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Notification Not Found",
+                detail: exception.Message
+            ).ExecuteAsync(httpContext);
+
+            return true;
+        }
+
+        if (exception is NotificationPreferenceNotAllowedException)
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+
+            await Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Invalid Notification Preference",
+                detail: exception.Message
+            ).ExecuteAsync(httpContext);
+
+            return true;
+        }
+
         httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
 
         await Results.Problem(

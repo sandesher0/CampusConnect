@@ -9,6 +9,7 @@ using Modules.Communities.Domain;
 using Modules.Communities.Ports;
 using Modules.Events.Domain;
 using Modules.Events.Ports;
+using Modules.Notifications.Ports;
 using NSubstitute;
 using SharedKernel.Exceptions;
 using SharedKernel.Interfaces;
@@ -25,6 +26,7 @@ public class JoinEventUseCaseTests
     private readonly ICheckCommunityMembershipFacade checkCommunityMembershipFacade = Substitute.For<ICheckCommunityMembershipFacade>();
     private readonly ICheckEventReservationStatusFacade checkEventReservationStatusFacade = Substitute.For<ICheckEventReservationStatusFacade>();
     private readonly ICreateEventReservationFacade createEventReservationFacade = Substitute.For<ICreateEventReservationFacade>();
+    private readonly IPublishNotificationsFacade publishNotificationsFacade = Substitute.For<IPublishNotificationsFacade>();
     private readonly IUnitOfWork unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly JoinEventUseCase sut;
 
@@ -44,6 +46,7 @@ public class JoinEventUseCaseTests
             checkCommunityMembershipFacade,
             checkEventReservationStatusFacade,
             createEventReservationFacade,
+            publishNotificationsFacade,
             unitOfWork,
             NullLogger<JoinEventUseCase>.Instance);
     }

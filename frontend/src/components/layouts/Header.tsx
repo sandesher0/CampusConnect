@@ -7,6 +7,7 @@ import { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { getApiErrorMessage } from "@/lib/apiError";
 import Avatar from "@/components/common/Avatar";
 import Button from "@/components/common/Button";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 export default function Header() {
   const pathname = usePathname();
@@ -115,6 +116,7 @@ export default function Header() {
 
         {/* Right side: Auth Action */}
         <div className="flex items-center gap-3">
+          {isHydrated && user && <NotificationBell />}
           {!isHydrated ? (
             /* Neutral placeholder of same dimensions to prevent layout flash */
             <div className="h-10 w-28 rounded-full bg-primary-soft-tint/60 animate-pulse" aria-hidden="true" />
@@ -182,6 +184,18 @@ export default function Header() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2m16-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm6 10v-2a4 4 0 0 0-3-3.87m-4-12a4 4 0 0 1 0 7.75" />
                       </svg>
                       My Communities
+                    </Link>
+
+                    <Link
+                      href="/notifications"
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-sm font-bold text-nav rounded-xl hover:bg-primary-tint hover:text-primary-on-tint transition-colors"
+                    >
+                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
+                      </svg>
+                      Notifications
                     </Link>
 
                     <Link

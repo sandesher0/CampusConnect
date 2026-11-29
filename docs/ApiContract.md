@@ -12,7 +12,7 @@
 ### Base URL & Routing
 - In development, the backend runs on `http://localhost:5000` or `https://localhost:5001` (or Kestrel configured port).
 - The frontend Axios client uses `baseURL: "/api"` (proxying or direct) or `process.env.NEXT_PUBLIC_API_BASE_URL`.
-- Routes in ASP.NET Core controllers are defined without a global prefix in `Program.cs`, but each controller specifies routes starting with `api/` (e.g. `api/auth`, `api/community`, `api/communities`, `api/event`, `api/user`).
+- Routes in ASP.NET Core controllers are defined without a global prefix in `Program.cs`, but each controller specifies routes starting with `api/` (e.g. `api/auth`, `api/community`, `api/communities`, `api/event`, `api/user`, `api/notifications`).
 
 ### Authentication & Token Flow
 - **Authentication Scheme:** JWT Bearer via cookie `accessToken`.
@@ -39,6 +39,7 @@
 - **Enums:**
   - `CommunityStatusType`, `CommunityType`, `Department`, `EventCategory`, `EventVisibility`, and `MemberType` all have `[JsonConverter(typeof(JsonStringEnumConverter))]`. They serialize as strings (e.g. `"Public"`, `"Academic"`, `"ClubOfficer"`).
   - `MemberType` values: `"None"`, `"ClubOfficer"`, `"Student"`, `"ClubMember"`, `"StudentAffairsStaff"`.
+  - `NotificationType` has `[JsonConverter(typeof(JsonStringEnumConverter))]` and serializes as a string. Values: `"CommunityJoinRequested"`, `"CommunityMemberApproved"`, `"CommunityMemberJoined"`, `"CommunityMemberLimitReached"`, `"NewCommunityEvent"`, `"EventReservationReceived"`, `"EventReservationCancelled"`, `"EventCapacityReached"`, `"EventStartingSoon"`, `"PasswordChanged"`.
 - **Dates:** `DateTimeOffset` serializes to ISO 8601 UTC strings with offset (e.g. `"2026-10-19T14:30:00+00:00"`).
 
 ---
@@ -70,6 +71,8 @@ The JSON payload structure:
 | `CommunityNotFoundException` | 404 NotFound | `"Community Not Found"` | `exception.Message` |
 | `EventNotFoundException` | 404 NotFound | `"Event Not Found"` | `exception.Message` |
 | `ReservationNotFoundException` | 404 NotFound | `"Reservation Not Found"` | `exception.Message` |
+| `NotificationNotFoundException` | 404 NotFound | `"Notification Not Found"` | `exception.Message` |
+| `NotificationPreferenceNotAllowedException` | 400 BadRequest | `"Invalid Notification Preference"` | `exception.Message` |
 | Any unhandled Exception | 500 InternalServerError | `"Internal Server Error"` | `"An unexpected error occurred."` |
 
 ### FluentValidation Errors
@@ -524,6 +527,120 @@ Paged endpoints use `PageRequest` query binding (`[FromQuery] PageRequest page`)
   - `400 Bad Request`: Invalid GUID.
   - `401 Unauthorized`
   - `404 Not Found`: `ReservationNotFoundException` or `AccountNotFoundException`.
+
+---
+
+### 4.5. Notifications Module (`api/notifications`)
+
+Notifications are **pull-based**: they are stored server-side and read by the client. There is no push/websocket channel. All endpoints require a valid JWT (`[Authorize]`; `sub` claim = account Guid) and operate only on the authenticated user's own notifications.
+
+#### `GET api/notifications`
+- **Controller:** `GetNotificationsController`
+- **Auth Required:** Yes
+- **Query Params:** `unreadOnly` (bool, default `false`), `page` (int, default 1), `pageSize` (int, default 20, max 50)
+- **Validation Rules (`GetNotificationsRequestValidator`):**
+  - `Page`: $\ge 1$.
+  - `PageSize`: $1 \le pageSize \le 50$.
+- **Behavior:** Lazily generates any due event reminders for the user and prunes notifications older than the retention period before returning the page.
+- **Success Response:** `200 OK` — `PagedResult<NotificationResponse>`
+  ```json
+  {
+    "items": [
+      {
+        "id": "019b6d72-8f34-430c-9e2a-f6bc8b233c0f",
+        "type": "CommunityMemberJoined",
+        "actorUserId": "22222222-2222-2222-2222-222222222222",
+        "communityId": "33333333-3333-3333-3333-333333333333",
+        "eventId": null,
+        "title": "New community member",
+        "message": "A new member joined Campus Club.",
+        "isRead": false,
+        "readAt": null,
+        "createdAt": "2026-11-29T10:00:00+00:00"
+      }
+    ],
+    "totalCount": 1,
+    "page": 1,
+    "pageSize": 20,
+    "totalPages": 1
+  }
+  ```
+- **Error Responses:** `400 Bad Request` (validation), `401 Unauthorized`, `404 Not Found` (`AccountNotFoundException`).
+
+#### `GET api/notifications/unread-count`
+- **Controller:** `GetUnreadNotificationCountController`
+- **Auth Required:** Yes
+- **Success Response:** `200 OK`
+  ```json
+  { "count": 3 }
+  ```
+- **Behavior:** Generates due event reminders before counting so the badge stays accurate.
+- **Error Responses:** `401 Unauthorized`, `404 Not Found` (`AccountNotFoundException`).
+
+#### `POST api/notifications/{id:guid}/read`
+- **Controller:** `MarkNotificationReadController`
+- **Auth Required:** Yes
+- **Route Params:** `id` (Guid, validated by `NotificationIdRequestValidator`: not empty)
+- **Success Response:** `204 No Content`
+- **Error Responses:** `400 Bad Request`, `401 Unauthorized`, `404 Not Found` (`NotificationNotFoundException`).
+
+#### `POST api/notifications/read-all`
+- **Controller:** `MarkAllNotificationsReadController`
+- **Auth Required:** Yes
+- **Success Response:** `204 No Content`
+- **Error Responses:** `401 Unauthorized`.
+
+#### `DELETE api/notifications/{id:guid}`
+- **Controller:** `DeleteNotificationController`
+- **Auth Required:** Yes
+- **Route Params:** `id` (Guid, validated by `NotificationIdRequestValidator`: not empty)
+- **Success Response:** `204 No Content`
+- **Error Responses:** `400 Bad Request`, `401 Unauthorized`, `404 Not Found` (`NotificationNotFoundException`).
+
+#### `GET api/notifications/preferences`
+- **Controller:** `GetNotificationPreferencesController`
+- **Auth Required:** Yes
+- **Behavior:** Returns one entry per `NotificationType`, merging stored overrides with defaults.
+- **Success Response:** `200 OK`
+  ```json
+  [
+    {
+      "type": "CommunityMemberJoined",
+      "isEnabled": true,
+      "isDefault": true,
+      "canDisable": true
+    },
+    {
+      "type": "PasswordChanged",
+      "isEnabled": true,
+      "isDefault": true,
+      "canDisable": false
+    }
+  ]
+  ```
+- **Error Responses:** `401 Unauthorized`, `404 Not Found` (`AccountNotFoundException`).
+
+#### `PUT api/notifications/preferences`
+- **Controller:** `UpdateNotificationPreferencesController`
+- **Auth Required:** Yes
+- **Request Body:** `UpdateNotificationPreferencesRequest` (JSON)
+  ```json
+  {
+    "preferences": [
+      { "type": "CommunityMemberJoined", "isEnabled": false }
+    ]
+  }
+  ```
+- **Validation Rules (`UpdateNotificationPreferencesRequestValidator`):**
+  - `Preferences`: Not null, not empty (`"Preferences are required"`, `"At least one preference is required"`).
+  - Duplicate `type` values are rejected (`"Duplicate notification types are not allowed"`).
+  - `type`: must be a valid `NotificationType` (`"Invalid notification type"`).
+  - `isEnabled = false` is rejected for non-disableable types such as `PasswordChanged` (`"This notification type cannot be disabled"`).
+- **Success Response:** `204 No Content`
+- **Error Responses:**
+  - `400 Bad Request`: Validation failure or `NotificationPreferenceNotAllowedException`.
+  - `401 Unauthorized`
+  - `404 Not Found`: `AccountNotFoundException`.
 
 ---
 

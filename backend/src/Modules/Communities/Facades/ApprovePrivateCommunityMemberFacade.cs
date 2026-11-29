@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Modules.Communities.Domain;
 using Modules.Communities.Ports;
 using SharedKernel.Constants;
 using SharedKernel.Exceptions;
@@ -21,7 +22,11 @@ public class ApprovePrivateCommunityMemberFacade : IApprovePrivateCommunityMembe
         this.logger = logger;
     }
 
-    public async Task HandleAsync(Guid communityId, Guid approverUserId, Guid memberId, CancellationToken cancellationToken)
+    public async Task<ApprovedCommunityMember> HandleAsync(
+        Guid communityId,
+        Guid approverUserId,
+        Guid memberId,
+        CancellationToken cancellationToken)
     {
         var community = await communityRepository.GetByIdAsync(communityId, cancellationToken);
         if (community is null)
@@ -57,5 +62,10 @@ public class ApprovePrivateCommunityMemberFacade : IApprovePrivateCommunityMembe
             communityId,
             memberId,
             approverUserId);
+
+        return new ApprovedCommunityMember(
+            member.UserId,
+            communityId,
+            community.CommunityName);
     }
 }

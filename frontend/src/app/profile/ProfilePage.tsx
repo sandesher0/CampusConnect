@@ -18,6 +18,7 @@ import Input from "@/components/common/Input";
 import Toast from "@/components/common/Toast";
 import PageHeader from "@/components/common/PageHeader";
 import EmptyState from "@/components/common/EmptyState";
+import NotificationPreferencesCard from "@/components/notifications/NotificationPreferencesCard";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { handleServerValidationErrors } from "@/utils/formErrors";
 import { useRouter } from "next/navigation";
@@ -208,6 +209,10 @@ export default function ProfilePage() {
           </div>
         ) : null}
       </Card>
+
+      <NotificationPreferencesCard
+        onToast={(message, type) => setToast({ message, type })}
+      />
 
       {/* Account Details & Security Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">

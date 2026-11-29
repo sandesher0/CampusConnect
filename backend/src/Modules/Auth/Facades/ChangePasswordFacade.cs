@@ -1,6 +1,10 @@
 using Microsoft.Extensions.Logging;
 using Modules.Auth.Domain;
 using Modules.Auth.Ports;
+using Modules.Notifications.Constants;
+using Modules.Notifications.Domain;
+using Modules.Notifications.Ports;
+using SharedKernel.Constants;
 using SharedKernel.Exceptions;
 using SharedKernel.Interfaces;
 
@@ -10,18 +14,21 @@ public class ChangePasswordFacade : IChangePasswordFacade
 {
     private readonly IAccountRepository accountRepository;
     private readonly IPasswordHasher passwordHasher;
+    private readonly IPublishNotificationsFacade publishNotificationsFacade;
     private readonly IUnitOfWork unitOfWork;
     private readonly ILogger<ChangePasswordFacade> logger;
 
     public ChangePasswordFacade(IAccountRepository accountRepository,
      ILogger<ChangePasswordFacade> logger,
      IUnitOfWork unitOfWork,
-     IPasswordHasher passwordHasher)
+     IPasswordHasher passwordHasher,
+     IPublishNotificationsFacade publishNotificationsFacade)
     {
         this.accountRepository = accountRepository;
         this.logger = logger;
         this.passwordHasher = passwordHasher;
         this.unitOfWork = unitOfWork;
+        this.publishNotificationsFacade = publishNotificationsFacade;
     }
 
     public async Task HandleAsync(Guid accountId, ChangePassword resetPassword, CancellationToken cancellationToken)
@@ -56,6 +63,19 @@ public class ChangePasswordFacade : IChangePasswordFacade
 
         accountEntity.PasswordHash = newHashedPassword;
         await accountRepository.UpdateAsync(accountEntity);
+
+        await publishNotificationsFacade.HandleAsync(
+            [
+                new NotificationDraft(
+                    RecipientUserId: accountEntity.UserId,
+                    Type: NotificationType.PasswordChanged,
+                    ActorUserId: accountEntity.UserId,
+                    CommunityId: null,
+                    EventId: null,
+                    Title: NotificationTemplates.PasswordChangedTitle,
+                    Message: NotificationTemplates.PasswordChangedMessage)
+            ],
+            cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
         logger.LogInformation(
