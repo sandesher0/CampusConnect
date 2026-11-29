@@ -1,7 +1,7 @@
 // Ref: workflow.md §4 Architecture Patterns | Feature: User Profile & Security
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, type KeyboardEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -65,6 +65,7 @@ function ProfileContent() {
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [interestDraft, setInterestDraft] = useState("");
 
   const tabParam = searchParams.get("tab");
   const activeTab: ProfileTab = isValidTab(tabParam) ? tabParam : "general";
@@ -110,6 +111,40 @@ function ProfileContent() {
 
   const profileInterests = useWatch({ control: profileControl, name: "interests" }) ?? [];
 
+  const commitInterest = (raw: string) => {
+    const value = raw.trim();
+    if (
+      !value ||
+      profileInterests.length >= 10 ||
+      profileInterests.some((interest) => interest.toLowerCase() === value.toLowerCase())
+    ) {
+      return false;
+    }
+
+    setProfileValue("interests", [...profileInterests, value], { shouldValidate: true });
+    return true;
+  };
+
+  const removeInterest = (interest: string) => {
+    setProfileValue(
+      "interests",
+      profileInterests.filter((item) => item !== interest),
+      { shouldValidate: true }
+    );
+  };
+
+  const handleInterestKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" || event.key === ",") {
+      event.preventDefault();
+      if (commitInterest(interestDraft)) setInterestDraft("");
+      return;
+    }
+
+    if (event.key === "Backspace" && !interestDraft && profileInterests.length > 0) {
+      setProfileValue("interests", profileInterests.slice(0, -1), { shouldValidate: true });
+    }
+  };
+
   const updateProfileMutation = useMutation({
     mutationFn: (values: UpdateProfileValues) =>
       userService.updateProfile({
@@ -129,6 +164,7 @@ function ProfileContent() {
         bio: updated.user.bio ?? "",
         interests: updated.user.interests ?? [],
       });
+      setInterestDraft("");
       await queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() });
       setToast({ message: "Profile updated successfully!", type: "success" });
     },
@@ -388,24 +424,52 @@ function ProfileContent() {
               <Field
                 id="interests"
                 label="Interests"
-                hint="Separate interests with commas (up to 10)."
+                hint="Press Enter or comma to add an interest (up to 10)."
                 error={profileErrors.interests?.message}
               >
-                <Input
-                  id="interests"
-                  placeholder="Robotics, Music, Volunteering"
-                  value={profileInterests.join(", ")}
-                  onChange={(event) =>
-                    setProfileValue(
-                      "interests",
-                      event.target.value
-                        .split(",")
-                        .map((interest) => interest.trim())
-                        .filter(Boolean),
-                      { shouldValidate: true }
-                    )
-                  }
-                />
+                <div className="space-y-3">
+                  {profileInterests.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {profileInterests.map((interest) => (
+                        <span
+                          key={interest}
+                          className="inline-flex items-center gap-1 rounded-full bg-primary-tint px-3 py-1 text-xs font-bold text-primary-on-tint"
+                        >
+                          {interest}
+                          <button
+                            type="button"
+                            aria-label={`Remove ${interest}`}
+                            onClick={() => removeInterest(interest)}
+                            className="text-base leading-none text-primary-on-tint/70 hover:text-primary-on-tint"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-3 sm:flex-row">
+                    <Input
+                      id="interests"
+                      placeholder="Type an interest and press Enter"
+                      value={interestDraft}
+                      onChange={(event) => setInterestDraft(event.target.value)}
+                      onKeyDown={handleInterestKeyDown}
+                      disabled={profileInterests.length >= 10}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!interestDraft.trim() || profileInterests.length >= 10}
+                      onClick={() => {
+                        if (commitInterest(interestDraft)) setInterestDraft("");
+                      }}
+                    >
+                      Add
+                    </Button>
+                  </div>
+                </div>
               </Field>
 
               <div className="flex justify-end pt-2">
