@@ -13,7 +13,7 @@ COPY src/SharedKernel/SharedKernel.csproj src/SharedKernel/
 COPY src/Modules/Auth/Auth.csproj src/Modules/Auth/
 COPY src/Modules/Communities/Communities.csproj src/Modules/Communities/
 COPY src/Modules/Events/Events.csproj src/Modules/Events/
-COPY src/Modules/Events/Events.csproj src/Modules/Notifications/
+COPY src/Modules/Notifications/Notifications.csproj src/Modules/Notifications/
 COPY src/Modules/Resources/Resources.csproj src/Modules/Resources/
 COPY src/Modules/Users/Users.csproj src/Modules/Users/
 RUN dotnet restore src/Api/Api.csproj
